@@ -31,6 +31,7 @@ public class CineBookApp extends JFrame {
     private final Set<String> selectedSeats=new LinkedHashSet<>();
     private JLabel statusLabel;
     private JPanel movieGrid;
+    private JScrollPane featuredScroll;
     private JTable bookingsTable;
     private DefaultTableModel bookingsModel;
     private JLabel bookingsMessage;
@@ -142,30 +143,59 @@ public class CineBookApp extends JFrame {
         hero.add(star,BorderLayout.CENTER); hero.add(new JLabel("  YOUR NEXT ESCAPE",SwingConstants.CENTER),BorderLayout.SOUTH);
         hero.setPreferredSize(new Dimension(210,170));
         top.add(left,BorderLayout.CENTER); top.add(hero,BorderLayout.EAST); p.add(top,BorderLayout.NORTH);
-        JPanel lower=new JPanel(new BorderLayout(0,14)); lower.setOpaque(false);
+        JPanel lower=new JPanel(new BorderLayout(0,12)); lower.setOpaque(false);
         JPanel section=new JPanel(new BorderLayout()); section.setOpaque(false);
         section.add(heading("Handpicked for your evening"),BorderLayout.WEST);
+        JPanel sectionActions=new JPanel(new FlowLayout(FlowLayout.RIGHT,4,0)); sectionActions.setOpaque(false);
+        JButton previous=carouselButton("‹");
+        JButton next=carouselButton("›");
         JButton all=new JButton("View all films →"); all.setBorderPainted(false); all.setContentAreaFilled(false); all.setForeground(new Color(91,94,147)); all.addActionListener(e->show("MOVIES"));
-        section.add(all,BorderLayout.EAST); lower.add(section,BorderLayout.NORTH);
-        JPanel picks=new JPanel(new GridLayout(1,3,14,0)); picks.setOpaque(false);
+        sectionActions.add(previous); sectionActions.add(next); sectionActions.add(all);
+        section.add(sectionActions,BorderLayout.EAST); lower.add(section,BorderLayout.NORTH);
+        JPanel picks=new JPanel(); picks.setOpaque(false); picks.setLayout(new BoxLayout(picks,BoxLayout.X_AXIS));
         List<Movie> featured = loadMovies();
-        for (int i=0; i<Math.min(3, featured.size()); i++) picks.add(movieTile(featured.get(i),true));
+        for (Movie movie : featured) {
+            JPanel tile=movieTile(movie,true);
+            tile.setPreferredSize(new Dimension(244,326));
+            tile.setMinimumSize(new Dimension(244,326));
+            tile.setMaximumSize(new Dimension(244,326));
+            picks.add(tile); picks.add(Box.createHorizontalStrut(14));
+        }
         if (featured.isEmpty()) picks.add(body("Movies are unavailable until MySQL connects."));
-        lower.add(picks,BorderLayout.CENTER); p.add(lower,BorderLayout.CENTER);
+        featuredScroll=new JScrollPane(picks,ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        featuredScroll.setBorder(BorderFactory.createEmptyBorder());
+        featuredScroll.setOpaque(false); featuredScroll.getViewport().setOpaque(false);
+        featuredScroll.getHorizontalScrollBar().setUnitIncrement(25);
+        previous.addActionListener(e->scrollFeatured(-1)); next.addActionListener(e->scrollFeatured(1));
+        lower.add(featuredScroll,BorderLayout.CENTER); p.add(lower,BorderLayout.CENTER);
         return p;
     }
 
+    private JButton carouselButton(String label) {
+        JButton b=new JButton(label); b.setFont(new Font("SansSerif",Font.BOLD,21));
+        b.setForeground(new Color(77,83,130)); b.setBackground(Color.WHITE);
+        b.setBorder(new LineBorder(LINE,1,true)); b.setFocusPainted(false);
+        b.setPreferredSize(new Dimension(34,32)); return b;
+    }
+
+    private void scrollFeatured(int direction) {
+        if(featuredScroll==null)return;
+        JScrollBar bar=featuredScroll.getHorizontalScrollBar();
+        bar.setValue(bar.getValue()+direction*Math.max(220,featuredScroll.getViewport().getWidth()-80));
+    }
+
     private JPanel movieTile(Movie m,boolean clickable) {
-        JPanel tile=card(); tile.setLayout(new BorderLayout(0,10));
-        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(180,145));
+        JPanel tile=card(); tile.setLayout(new BorderLayout(0,8));
+        tile.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(12,12,12,12)));
+        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(218,214));
         poster.setOpaque(true); poster.setBackground(new Color(239,237,248));
-        ImageIcon posterImage=posterIcon(m,170,135);
-        if(posterImage!=null) poster.setIcon(posterImage); else poster.setText("✦  CINEBOOK");
+        ImageIcon posterImage=posterIcon(m,218,214);
+        if(posterImage!=null) poster.setIcon(posterImage);
         tile.add(poster,BorderLayout.CENTER);
         JPanel info=new JPanel(); info.setOpaque(false); info.setLayout(new BoxLayout(info,BoxLayout.Y_AXIS));
-        JLabel title=new JLabel(m.title); title.setFont(new Font("SansSerif",Font.BOLD,15)); title.setForeground(INK);
-        JLabel meta=body(m.genre+"  •  "+m.duration+"  •  ₹"+(int)m.price);
-        info.add(title); info.add(Box.createVerticalStrut(5)); info.add(meta);
+        JLabel title=new JLabel("<html><body style='width:208px'>"+escapeHtml(m.title)+"</body></html>"); title.setFont(new Font("SansSerif",Font.BOLD,14)); title.setForeground(INK);
+        JLabel meta=body(m.genre+"  •  "+m.duration);
+        info.add(title); info.add(Box.createVerticalStrut(4)); info.add(meta);
         tile.add(info,BorderLayout.SOUTH);
         if(clickable) {
             MouseAdapter opener = new MouseAdapter() {
@@ -177,7 +207,7 @@ public class CineBookApp extends JFrame {
             JButton choose=primary("Book now  →");
             choose.setAlignmentX(Component.LEFT_ALIGNMENT);
             choose.addActionListener(e->openMovie(m,"overview button"));
-            info.add(Box.createVerticalStrut(10)); info.add(choose);
+            info.add(Box.createVerticalStrut(7)); info.add(choose);
             makeClickable(tile, opener);
         }
         return tile;
@@ -200,16 +230,49 @@ public class CineBookApp extends JFrame {
     }
 
     private ImageIcon posterIcon(Movie movie,int width,int height) {
+        if(movie.poster==null||movie.poster.trim().isEmpty()) return placeholderPoster(movie,width,height);
         String pngPath=movie.poster.replaceFirst("(?i)\\.svg$",".png");
         java.net.URL resource=getClass().getResource("/static/"+pngPath);
         ImageIcon original=resource==null
                 ? new ImageIcon("static/"+pngPath)
                 : new ImageIcon(resource);
         if(original.getIconWidth()<=0) {
-            LOG.warning("Poster image unavailable for movie id="+movie.id+" path="+pngPath);
-            return null;
+            LOG.warning("Poster image unavailable for movie id="+movie.id+" path="+pngPath+"; using title placeholder.");
+            return placeholderPoster(movie,width,height);
         }
-        return new ImageIcon(original.getImage().getScaledInstance(width,height,Image.SCALE_SMOOTH));
+        java.awt.image.BufferedImage fitted=new java.awt.image.BufferedImage(width,height,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        Graphics2D g=fitted.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        double scale=Math.max((double)width/original.getIconWidth(),(double)height/original.getIconHeight());
+        int scaledWidth=(int)Math.round(original.getIconWidth()*scale), scaledHeight=(int)Math.round(original.getIconHeight()*scale);
+        int x=(width-scaledWidth)/2, y=(height-scaledHeight)/2;
+        g.drawImage(original.getImage(),x,y,scaledWidth,scaledHeight,null); g.dispose();
+        return new ImageIcon(fitted);
+    }
+
+    private ImageIcon placeholderPoster(Movie movie,int width,int height) {
+        java.awt.image.BufferedImage image=new java.awt.image.BufferedImage(width,height,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        Graphics2D g=image.createGraphics();
+        Color base=movie.genre!=null&&movie.genre.equalsIgnoreCase("ANIMATION")?new Color(220,239,232):LAVENDER;
+        g.setPaint(new GradientPaint(0,0,base,0,height,new Color(252,229,218))); g.fillRect(0,0,width,height);
+        g.setColor(new Color(255,255,255,125)); g.fillOval(width/2-34,28,68,68);
+        g.setColor(new Color(107,103,150)); g.setFont(new Font("Serif",Font.PLAIN,37));
+        FontMetrics fm=g.getFontMetrics(); String mark="✦"; g.drawString(mark,(width-fm.stringWidth(mark))/2,76);
+        g.setColor(INK); g.setFont(new Font("SansSerif",Font.BOLD,Math.max(13,width/13)));
+        String[] words=movie.title.split("\\s+"); StringBuilder line=new StringBuilder(); int y=height/2+25;
+        FontMetrics titleMetrics=g.getFontMetrics(); int maxWidth=width-28;
+        for(String word:words) {
+            String candidate=line.length()==0?word:line+" "+word;
+            if(titleMetrics.stringWidth(candidate)>maxWidth&&line.length()>0) {
+                g.drawString(line.toString(),(width-titleMetrics.stringWidth(line.toString()))/2,y); y+=titleMetrics.getHeight()+2; line=new StringBuilder(word);
+            } else line=new StringBuilder(candidate);
+        }
+        if(line.length()>0&&y<height-14) g.drawString(line.toString(),(width-titleMetrics.stringWidth(line.toString()))/2,y);
+        g.dispose(); return new ImageIcon(image);
+    }
+
+    private String escapeHtml(String value) {
+        return value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");
     }
 
     private JPanel moviesScreen() {

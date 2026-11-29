@@ -84,6 +84,37 @@ SELECT 'Harry Potter and the Philosopher''s Stone','FANTASY','2h 32m','PG',
        'posters/harry-potter.svg',240,TRUE
 WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Harry Potter and the Philosopher''s Stone');
 
+-- More family favourites. Poster paths stay empty until the user's own artwork
+-- is added, so the Swing app displays a clean title card in the meantime.
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Moana','ANIMATION','1h 47m','PG',
+       'A determined island wayfinder sails across the ocean to help her people.',
+       '',210,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Moana');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Frozen','ANIMATION','1h 42m','PG',
+       'Two sisters set out to bring warmth back to their kingdom.',
+       '',210,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Frozen');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Toy Story','ANIMATION','1h 21m','G',
+       'A cowboy toy and his friends discover what it means to stick together.',
+       '',200,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Toy Story');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Finding Nemo','ANIMATION','1h 40m','G',
+       'A cautious clownfish crosses the ocean to find his missing son.',
+       '',200,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Finding Nemo');
+
+UPDATE movies SET is_active=TRUE
+WHERE title IN ('Percy Jackson & the Olympians: The Lightning Thief',
+                'Harry Potter and the Philosopher''s Stone',
+                'Moana','Frozen','Toy Story','Finding Nemo');
+
 INSERT INTO shows(movie_id,show_date,show_time,screen_name)
 SELECT m.movie_id, CURDATE()+INTERVAL 1 DAY, t.show_time, t.screen_name
 FROM movies m
@@ -94,7 +125,7 @@ WHERE NOT EXISTS (
   SELECT 1 FROM shows s WHERE s.movie_id=m.movie_id AND s.show_date=CURDATE()+INTERVAL 1 DAY
 );
 
--- Schedule both family films during the next week. NOT EXISTS keeps this
+-- Schedule all six family films during the next week. NOT EXISTS keeps this
 -- section safe to run again without creating duplicate show rows.
 INSERT INTO shows(movie_id,show_date,show_time,screen_name)
 SELECT m.movie_id,d.show_date,t.show_time,t.screen_name
@@ -109,12 +140,14 @@ JOIN (
   SELECT CURDATE()+INTERVAL 7 DAY
 ) d
 JOIN (
-  SELECT '11:00 AM' show_time,'Screen 1' screen_name UNION ALL
-  SELECT '02:30 PM','Screen 1'
+  SELECT 'Percy Jackson & the Olympians: The Lightning Thief' title,'11:00 AM' show_time,'Screen 1' screen_name UNION ALL
+  SELECT 'Harry Potter and the Philosopher''s Stone','02:30 PM','Screen 1' UNION ALL
+  SELECT 'Moana','11:30 AM','Screen 2' UNION ALL
+  SELECT 'Frozen','02:00 PM','Screen 2' UNION ALL
+  SELECT 'Toy Story','04:30 PM','Screen 2' UNION ALL
+  SELECT 'Finding Nemo','07:00 PM','Screen 2'
 ) t
-WHERE m.title IN ('Percy Jackson & the Olympians: The Lightning Thief','Harry Potter and the Philosopher''s Stone')
-  AND ((m.title='Percy Jackson & the Olympians: The Lightning Thief' AND t.show_time='11:00 AM')
-       OR (m.title='Harry Potter and the Philosopher''s Stone' AND t.show_time='02:30 PM'))
+WHERE m.title=t.title
   AND NOT EXISTS (
     SELECT 1 FROM shows s WHERE s.movie_id=m.movie_id AND s.show_date=d.show_date
       AND s.show_time=t.show_time AND s.screen_name=t.screen_name
