@@ -2,6 +2,8 @@ package cinebook;
 
 import javax.swing.*;
 import javax.swing.border.*;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.FileInputStream;
@@ -29,7 +31,9 @@ public class CineBookApp extends JFrame {
     private final Set<String> selectedSeats=new LinkedHashSet<>();
     private JLabel statusLabel;
     private JPanel movieGrid;
-    private JPanel bookingList;
+    private JTable bookingsTable;
+    private DefaultTableModel bookingsModel;
+    private JLabel bookingsMessage;
     private List<Movie> cachedMovies;
     private boolean adminMode=false;
     private boolean customerReady=false;
@@ -232,11 +236,12 @@ public class CineBookApp extends JFrame {
             JLabel name=new JLabel(m.title); name.setFont(new Font("SansSerif",Font.BOLD,17)); name.setForeground(INK);
             details.add(name); details.add(Box.createVerticalStrut(7)); details.add(body(m.genre+"  •  "+m.duration));
             details.add(Box.createVerticalStrut(8)); details.add(body("Certificate: "+m.rating));
-            JLabel price=new JLabel("₹"+(int)m.price+" / seat"); price.setForeground(new Color(87,94,139)); price.setFont(new Font("SansSerif",Font.BOLD,14)); details.add(Box.createVerticalStrut(8)); details.add(price);
-            JButton choose=primary("Choose show"); choose.addActionListener(e->openMovie(m,"catalogue button"));
-            choose.setAlignmentX(Component.LEFT_ALIGNMENT);
-            details.add(Box.createVerticalStrut(8)); details.add(choose);
-            row.add(details,BorderLayout.CENTER); movieGrid.add(row);
+            row.add(details,BorderLayout.CENTER);
+            JPanel footer=new JPanel(new BorderLayout()); footer.setOpaque(false);
+            JLabel price=new JLabel("₹"+(int)m.price+" / seat"); price.setForeground(new Color(87,94,139)); price.setFont(new Font("SansSerif",Font.BOLD,14));
+            JButton choose=primary("Book now  →"); choose.addActionListener(e->openMovie(m,"explore book-now button"));
+            footer.add(price,BorderLayout.WEST); footer.add(choose,BorderLayout.EAST);
+            row.add(footer,BorderLayout.SOUTH); row.setToolTipText("Click this movie card to book"); movieGrid.add(row);
             makeMovieCardClickable(row,m);
         }
         movieGrid.revalidate(); movieGrid.repaint();
@@ -262,16 +267,52 @@ public class CineBookApp extends JFrame {
 
     private void chooseShow() {
         if(selectedMovie==null)return;
-        List<ShowTime> choices;
-        try { choices=db.shows(selectedMovie.id); }
-        catch(SQLException ex) { logDatabaseError("Showtime list",ex); notice("Could not load showtimes: " + ex.getMessage()); return; }
-        LOG.info("Loaded "+choices.size()+" showtimes for movie id="+selectedMovie.id);
-        if(choices.isEmpty()) { notice("There are no upcoming showtimes for " + selectedMovie.title + "."); return; }
-        JComboBox<ShowTime> combo=new JComboBox<>(choices.toArray(new ShowTime[0]));
-        JPanel box=new JPanel(new BorderLayout(8,12)); box.add(new JLabel("Select a show for "+selectedMovie.title),BorderLayout.NORTH); box.add(combo,BorderLayout.CENTER);
-        if(JOptionPane.showConfirmDialog(this,box,"Choose your show",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE)==JOptionPane.OK_OPTION) {
-            selectedShow=(ShowTime)combo.getSelectedItem(); selectedSeats.clear(); showSeatPicker();
-            LOG.info("Show selected: id="+selectedShow.id+" movieId="+selectedShow.movieId);
+        LocalDate firstDate=LocalDate.now().plusDays(1);
+        LocalDate[] selectedDate={firstDate};
+        JComboBox<ShowTime> showChoice=new JComboBox<>();
+        JLabel showMessage=body("Loading showtimes...");
+        JPanel dates=new JPanel(new GridLayout(2,4,7,7)); dates.setOpaque(false);
+        ButtonGroup dateGroup=new ButtonGroup();
+        List<JToggleButton> dateButtons=new ArrayList<>();
+        for(int day=0;day<7;day++) {
+            LocalDate date=firstDate.plusDays(day);
+            JToggleButton button=new JToggleButton("<html><center>"+date.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT,Locale.ENGLISH)
+                    +"<br><b>"+date.format(java.time.format.DateTimeFormatter.ofPattern("MMM d"))+"</b></center></html>");
+            button.setFocusPainted(false); button.setBackground(TEAL); dateGroup.add(button); dateButtons.add(button); dates.add(button);
+            button.addActionListener(e->{
+                selectedDate[0]=date;
+                for(JToggleButton dayButton:dateButtons) dayButton.setBackground(dayButton==button?LAVENDER:TEAL);
+                loadShowChoices(selectedDate[0],showChoice,showMessage);
+            });
+        }
+        dateButtons.get(0).setSelected(true); dateButtons.get(0).setBackground(LAVENDER);
+        JPanel showPanel=new JPanel(new BorderLayout(8,6)); showPanel.setOpaque(false);
+        showPanel.add(body("Showtime"),BorderLayout.NORTH); showPanel.add(showChoice,BorderLayout.CENTER); showPanel.add(showMessage,BorderLayout.SOUTH);
+        JPanel form=new JPanel(new BorderLayout(0,12));
+        form.add(new JLabel("Choose a date in the next 7 days for "+selectedMovie.title),BorderLayout.NORTH);
+        form.add(dates,BorderLayout.CENTER); form.add(showPanel,BorderLayout.SOUTH);
+        loadShowChoices(selectedDate[0],showChoice,showMessage);
+        if(JOptionPane.showConfirmDialog(this,form,"Book "+selectedMovie.title,JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE)==JOptionPane.OK_OPTION) {
+            selectedShow=(ShowTime)showChoice.getSelectedItem();
+            if(selectedShow==null) { notice("No show is scheduled for that date. Choose another date or ask Admin to add a showtime."); return; }
+            selectedSeats.clear();
+            LOG.info("Show selected: id="+selectedShow.id+" movieId="+selectedShow.movieId+" date="+selectedDate[0]);
+            showSeatPicker();
+        }
+    }
+
+    private void loadShowChoices(LocalDate date,JComboBox<ShowTime> showChoice,JLabel message) {
+        DefaultComboBoxModel<ShowTime> model=new DefaultComboBoxModel<>();
+        try {
+            List<ShowTime> shows=db.shows(selectedMovie.id,date);
+            for(ShowTime show:shows) model.addElement(show);
+            showChoice.setModel(model); showChoice.setEnabled(!shows.isEmpty());
+            message.setText(shows.isEmpty()?"No shows on this date. Choose another day or ask Admin to schedule one.":shows.size()+" showtime(s) available");
+            LOG.info("Loaded "+shows.size()+" showtimes for movie id="+selectedMovie.id+" date="+date);
+        } catch(SQLException ex) {
+            logDatabaseError("Showtime list",ex); showChoice.setModel(model); showChoice.setEnabled(false);
+            message.setText("Could not load showtimes. See logs/cinebook.log.");
+            notice("Could not load showtimes: "+ex.getMessage());
         }
     }
 
@@ -313,6 +354,7 @@ public class CineBookApp extends JFrame {
                 int id=db.createBooking(currentUser.id,selectedShow,new ArrayList<>(selectedSeats),amount);
                 LOG.info("Booking saved: bookingId="+id+" showId="+selectedShow.id+" seatCount="+count);
                 notice("Booking confirmed!\nBooking ID: "+id+"\n"+selectedMovie.title+"\nSeats: "+seats+"\nTotal: ₹"+(int)amount);
+                refreshBookings();
             } catch(SQLException ex) { logDatabaseError("Booking save",ex); notice("Booking could not be saved.\n"+ex.getMessage()); return; }
         } else { notice(db.getConnectionError()); return; }
         selectedSeats.clear();
@@ -326,62 +368,41 @@ public class CineBookApp extends JFrame {
         labels.add(Box.createVerticalStrut(5)); labels.add(body("Your upcoming plans and past cinema visits."));
         JButton refresh=primary("Refresh"); refresh.addActionListener(e->refreshBookings());
         top.add(labels,BorderLayout.WEST); top.add(refresh,BorderLayout.EAST); p.add(top,BorderLayout.NORTH);
-        bookingList=new JPanel(); bookingList.setOpaque(false);
-        bookingList.setLayout(new BoxLayout(bookingList,BoxLayout.Y_AXIS));
-        JScrollPane scroll=new JScrollPane(bookingList);
-        scroll.setBorder(null); scroll.getViewport().setBackground(BG); scroll.setOpaque(false);
-        p.add(scroll,BorderLayout.CENTER);
+        bookingsModel=new DefaultTableModel(new Object[]{"Booking ID","Movie","Show date","Show time","Seats","Tickets","Amount","Status","Booking code"},0) {
+            @Override public boolean isCellEditable(int row,int column) { return false; }
+        };
+        bookingsTable=new JTable(bookingsModel);
+        bookingsTable.setRowHeight(34); bookingsTable.setFont(new Font("SansSerif",Font.PLAIN,12));
+        bookingsTable.setForeground(INK); bookingsTable.setBackground(Color.WHITE);
+        bookingsTable.setSelectionBackground(LAVENDER); bookingsTable.setGridColor(LINE);
+        bookingsTable.setFillsViewportHeight(true); bookingsTable.setAutoCreateRowSorter(true);
+        JTableHeader header=bookingsTable.getTableHeader(); header.setBackground(LAVENDER); header.setForeground(INK);
+        header.setFont(new Font("SansSerif",Font.BOLD,12));
+        int[] widths={80,190,100,100,110,65,85,90,145};
+        for(int i=0;i<widths.length;i++) bookingsTable.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        JScrollPane scroll=new JScrollPane(bookingsTable); scroll.setBorder(new LineBorder(LINE,1,true));
+        bookingsMessage=body("");
+        JPanel center=new JPanel(new BorderLayout(0,10)); center.setOpaque(false);
+        center.add(bookingsMessage,BorderLayout.NORTH); center.add(scroll,BorderLayout.CENTER);
+        p.add(center,BorderLayout.CENTER);
         return p;
     }
 
     private void refreshBookings() {
-        if(bookingList==null)return;
-        bookingList.removeAll();
-        if (!customerReady) { addBookingMessage("The customer account could not be verified in MySQL."); return; }
-        List<Booking> rows=new ArrayList<>();
+        if(bookingsModel==null)return;
+        bookingsModel.setRowCount(0);
+        bookingsMessage.setText("");
+        if (!customerReady) { bookingsMessage.setText("The customer account could not be verified in MySQL."); return; }
+        List<Booking> rows;
         try { rows=db.bookings(false,currentUser.id); }
-        catch(SQLException ex) { logDatabaseError("Booking history",ex); addBookingMessage("Could not load bookings: " + ex.getMessage()); return; }
+        catch(SQLException ex) { logDatabaseError("Booking history",ex); bookingsMessage.setText("Could not load bookings: " + ex.getMessage()); return; }
         LOG.info("Booking history loaded: customerId="+currentUser.id+" bookingCount="+rows.size());
-        if(rows.isEmpty()) addBookingMessage("No bookings yet. Your confirmed tickets will appear here.");
-        else for(Booking booking:rows) bookingList.add(bookingCard(booking));
-        bookingList.revalidate(); bookingList.repaint();
-    }
-
-    private void addBookingMessage(String message) {
-        JPanel messageCard=card(); messageCard.setLayout(new BorderLayout());
-        messageCard.add(body(message),BorderLayout.CENTER);
-        messageCard.setAlignmentX(Component.LEFT_ALIGNMENT);
-        bookingList.add(messageCard); bookingList.revalidate(); bookingList.repaint();
-    }
-
-    private JPanel bookingCard(Booking booking) {
-        JPanel panel=card(); panel.setLayout(new BorderLayout(12,14));
-        JPanel top=new JPanel(new BorderLayout(12,4)); top.setOpaque(false);
-        JPanel identity=new JPanel(); identity.setOpaque(false); identity.setLayout(new BoxLayout(identity,BoxLayout.Y_AXIS));
-        JLabel title=new JLabel(booking.movieTitle); title.setFont(new Font("SansSerif",Font.BOLD,18)); title.setForeground(INK);
-        JLabel code=body("Booking #"+booking.id+"  ·  "+booking.bookingCode);
-        identity.add(title); identity.add(Box.createVerticalStrut(4)); identity.add(code);
-        JLabel status=new JLabel(booking.status); status.setOpaque(true);
-        status.setBackground("CANCELLED".equals(booking.status)?CORAL:TEAL);
-        status.setForeground(INK); status.setBorder(new EmptyBorder(6,10,6,10));
-        top.add(identity,BorderLayout.CENTER); top.add(status,BorderLayout.EAST);
-
-        JPanel details=new JPanel(new GridLayout(0,2,18,10)); details.setOpaque(false);
-        details.add(bookingDetail("SHOW",""+booking.showDate+"  ·  "+booking.showTime));
-        details.add(bookingDetail("SEATS",booking.seatLabels==null?"—":booking.seatLabels));
-        details.add(bookingDetail("TICKETS",String.valueOf(booking.seats)));
-        details.add(bookingDetail("TOTAL","₹"+String.format(Locale.US,"%.2f",booking.total)));
-        panel.add(top,BorderLayout.NORTH); panel.add(details,BorderLayout.CENTER);
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE,180));
-        return panel;
-    }
-
-    private JPanel bookingDetail(String label,String value) {
-        JPanel item=new JPanel(); item.setOpaque(false); item.setLayout(new BoxLayout(item,BoxLayout.Y_AXIS));
-        JLabel caption=eyebrow(label); JLabel text=body(value); text.setForeground(INK);
-        item.add(caption); item.add(Box.createVerticalStrut(4)); item.add(text);
-        return item;
+        for(Booking booking:rows) bookingsModel.addRow(new Object[]{
+            booking.id,booking.movieTitle,booking.showDate,booking.showTime,
+            booking.seatLabels==null?"—":booking.seatLabels,booking.seats,
+            "₹"+String.format(Locale.US,"%.2f",booking.total),booking.status,booking.bookingCode
+        });
+        if(rows.isEmpty()) bookingsMessage.setText("No bookings yet. Use Book now to reserve your first show.");
     }
 
     private JPanel adminScreen() {

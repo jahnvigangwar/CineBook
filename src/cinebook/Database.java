@@ -69,6 +69,19 @@ public class Database {
         return list;
     }
 
+    public List<ShowTime> shows(int movieId, java.time.LocalDate date) throws SQLException {
+        List<ShowTime> list=new ArrayList<>();
+        requireConnection();
+        String sql="SELECT show_id,movie_id,show_date,show_time,screen_name FROM shows WHERE movie_id=? AND show_date=? ORDER BY show_time";
+        try(PreparedStatement ps=connection.prepareStatement(sql)) {
+            ps.setInt(1,movieId); ps.setDate(2,java.sql.Date.valueOf(date));
+            try(ResultSet rs=ps.executeQuery()) {
+                while(rs.next()) list.add(new ShowTime(rs.getInt(1),rs.getInt(2),rs.getString(3),rs.getString(4),rs.getString(5)));
+            }
+        }
+        return list;
+    }
+
     public void addShow(int movieId, java.time.LocalDate date, String time, String screen) throws SQLException {
         requireConnection();
         if (date == null || !date.isAfter(java.time.LocalDate.now()))
