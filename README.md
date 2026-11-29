@@ -1,6 +1,6 @@
 # CineBook
 
-[![Ant build](https://github.com/jahnvigangwar/CineBook/actions/workflows/ant-build.yml/badge.svg?branch=main)](https://github.com/jahnvigangwar/CineBook/actions/workflows/ant-build.yml)
+[![Ant build](https://github.com/jahnvigangwar/CineBook/actions/workflows/ant-build.yml/badge.svg?branch=feature%2Fcinebook-ui-polish)](https://github.com/jahnvigangwar/CineBook/actions/workflows/ant-build.yml)
 ![Java Swing](https://img.shields.io/badge/Java-Swing-orange)
 ![Database](https://img.shields.io/badge/Database-MySQL-blue)
 
