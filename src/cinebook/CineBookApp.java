@@ -18,7 +18,7 @@ import java.util.logging.*;
 public class CineBookApp extends JFrame {
     private static final Logger LOG=Logger.getLogger(CineBookApp.class.getName());
     private final Color INK=new Color(43,51,66), MUTED=new Color(119,128,143);
-    private final Color BG=new Color(248,249,252), PANEL=Color.WHITE, LAVENDER=new Color(231,228,249);
+    private final Color BG=new Color(248,245,252), PANEL=Color.WHITE, LAVENDER=new Color(231,228,249);
     private final Color TEAL=new Color(204,232,226), CORAL=new Color(246,220,213), LINE=new Color(232,235,241);
     private final Database db=new Database();
     private final CardLayout cards=new CardLayout();
@@ -131,8 +131,6 @@ public class CineBookApp extends JFrame {
         bar.setBorder(new CompoundBorder(new MatteBorder(1,0,0,0,new Color(240,226,220)),new EmptyBorder(8,22,8,24)));
         JLabel left=new JLabel("✦  STORIES ARE BETTER ON THE BIG SCREEN");
         left.setFont(new Font("SansSerif",Font.BOLD,9)); left.setForeground(new Color(126,94,101)); bar.add(left,BorderLayout.WEST);
-        JLabel right=new JLabel("GRADE 12 COMPUTER SCIENCE PROJECT  ·  MADE WITH MOVIE MAGIC");
-        right.setFont(new Font("SansSerif",Font.BOLD,9)); right.setForeground(new Color(126,94,101)); bar.add(right,BorderLayout.EAST);
         return bar;
     }
 
@@ -210,9 +208,9 @@ public class CineBookApp extends JFrame {
         List<Movie> featured = loadMovies();
         for (Movie movie : featured) {
             JPanel tile=movieTile(movie,true);
-            tile.setPreferredSize(new Dimension(192,370));
-            tile.setMinimumSize(new Dimension(192,370));
-            tile.setMaximumSize(new Dimension(192,370));
+            tile.setPreferredSize(new Dimension(192,350));
+            tile.setMinimumSize(new Dimension(192,350));
+            tile.setMaximumSize(new Dimension(192,350));
             picks.add(tile); picks.add(Box.createHorizontalStrut(14));
         }
         if (featured.isEmpty()) picks.add(body("Movies are unavailable until MySQL connects."));
@@ -239,11 +237,11 @@ public class CineBookApp extends JFrame {
     }
 
     private JPanel movieTile(Movie m,boolean clickable) {
-        JPanel tile=card(); tile.setLayout(new BorderLayout(0,8));
-        tile.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(8,8,8,8)));
-        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(176,244));
+        JPanel tile=card(); tile.setLayout(new BorderLayout(0,6));
+        tile.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(6,6,6,6)));
+        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(176,230));
         poster.setOpaque(true); poster.setBackground(new Color(239,237,248));
-        ImageIcon posterImage=posterIcon(m,176,244);
+        ImageIcon posterImage=posterIcon(m,176,230);
         if(posterImage!=null) poster.setIcon(posterImage);
         tile.add(poster,BorderLayout.CENTER);
         JPanel info=new JPanel(); info.setOpaque(false); info.setLayout(new BoxLayout(info,BoxLayout.Y_AXIS));
@@ -259,6 +257,7 @@ public class CineBookApp extends JFrame {
                 }
             };
             JButton choose=primary("Book now  →");
+            choose.setBorder(new EmptyBorder(6,12,6,12));
             choose.setAlignmentX(Component.LEFT_ALIGNMENT);
             choose.addActionListener(e->openMovie(m,"overview button"));
             info.add(Box.createVerticalStrut(7)); info.add(choose);
@@ -344,9 +343,10 @@ public class CineBookApp extends JFrame {
         if(movieGrid==null)return; movieGrid.removeAll();
         List<Movie> list=loadMovies();
         for(Movie m:list) {
-            JPanel row=card(); row.setLayout(new BorderLayout(16,8));
-            JLabel poster=new JLabel(); poster.setOpaque(true); poster.setBackground(LAVENDER); poster.setPreferredSize(new Dimension(128,158)); poster.setHorizontalAlignment(SwingConstants.CENTER);
-            ImageIcon ic=posterIcon(m,118,148);
+            JPanel row=card(); row.setLayout(new BorderLayout(14,6));
+            row.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(12,12,12,12)));
+            JLabel poster=new JLabel(); poster.setOpaque(true); poster.setBackground(LAVENDER); poster.setPreferredSize(new Dimension(108,136)); poster.setHorizontalAlignment(SwingConstants.CENTER);
+            ImageIcon ic=posterIcon(m,100,128);
             if(ic!=null) poster.setIcon(ic); else poster.setText("✦");
             row.add(poster,BorderLayout.WEST);
             JPanel details=new JPanel(); details.setOpaque(false); details.setLayout(new BoxLayout(details,BoxLayout.Y_AXIS));
