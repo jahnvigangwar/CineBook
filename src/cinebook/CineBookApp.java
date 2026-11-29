@@ -237,32 +237,40 @@ public class CineBookApp extends JFrame {
     }
 
     private JPanel movieTile(Movie m,boolean clickable) {
+        return movieTile(m,clickable,176,230);
+    }
+
+    private JPanel movieTile(Movie m,boolean clickable,int posterWidth,int posterHeight) {
         JPanel tile=card(); tile.setLayout(new BorderLayout(0,6));
-        tile.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(6,6,6,6)));
-        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(176,230));
+        int padding=posterWidth>180?10:6;
+        tile.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(padding,padding,padding,padding)));
+        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(posterWidth,posterHeight));
         poster.setOpaque(true); poster.setBackground(new Color(239,237,248));
-        ImageIcon posterImage=posterIcon(m,176,230);
+        ImageIcon posterImage=posterIcon(m,posterWidth,posterHeight);
         if(posterImage!=null) poster.setIcon(posterImage);
         tile.add(poster,BorderLayout.CENTER);
         JPanel info=new JPanel(); info.setOpaque(false); info.setLayout(new BoxLayout(info,BoxLayout.Y_AXIS));
-        JLabel title=new JLabel("<html><body style='width:168px'>"+escapeHtml(m.title)+"</body></html>"); title.setFont(new Font("SansSerif",Font.BOLD,14)); title.setForeground(INK);
-        JLabel meta=body(m.genre+"  •  "+m.duration);
-        info.add(title); info.add(Box.createVerticalStrut(4)); info.add(meta);
+        int textWidth=posterWidth-padding*2;
+        JLabel title=new JLabel("<html><body style='width:"+textWidth+"px'>"+escapeHtml(m.title)+"</body></html>"); title.setFont(new Font("SansSerif",Font.BOLD,14)); title.setForeground(INK);
+        JLabel meta=new JLabel("<html><body style='width:"+textWidth+"px'>"+escapeHtml(m.genre+"  ·  "+m.duration+"  ·  ₹"+(int)m.price+" / seat")+"</body></html>");
+        meta.setFont(new Font("SansSerif",Font.PLAIN,11)); meta.setForeground(MUTED);
+        info.add(title); info.add(Box.createVerticalStrut(3)); info.add(meta);
         tile.add(info,BorderLayout.SOUTH);
         if(clickable) {
             MouseAdapter opener = new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
-                    openMovie(m,"overview card");
+                    openMovie(m,"movie card");
                 }
             };
             JButton choose=primary("Book now  →");
-            choose.setBorder(new EmptyBorder(6,12,6,12));
+            choose.setBorder(new EmptyBorder(5,12,5,12));
             choose.setAlignmentX(Component.LEFT_ALIGNMENT);
-            choose.addActionListener(e->openMovie(m,"overview button"));
-            info.add(Box.createVerticalStrut(7)); info.add(choose);
+            choose.addActionListener(e->openMovie(m,"movie card button"));
+            info.add(Box.createVerticalStrut(5)); info.add(choose);
             makeClickable(tile, opener);
         }
+        tile.setPreferredSize(new Dimension(posterWidth+padding*2+2,posterHeight+112));
         return tile;
     }
 
@@ -333,45 +341,22 @@ public class CineBookApp extends JFrame {
         JPanel head=new JPanel(new BorderLayout()); head.setOpaque(false);
         JPanel t=new JPanel(); t.setOpaque(false); t.setLayout(new BoxLayout(t,BoxLayout.Y_AXIS));
         t.add(eyebrow("THE CINEBOOK COLLECTION")); t.add(Box.createVerticalStrut(8)); t.add(heading("Explore films"));
-        t.add(Box.createVerticalStrut(5)); t.add(body("A small selection of stories worth stepping out for."));
+        t.add(Box.createVerticalStrut(5)); t.add(body("Find a story, check the price, and choose a show."));
         head.add(t,BorderLayout.WEST); p.add(head,BorderLayout.NORTH);
-        movieGrid=new JPanel(new GridLayout(0,2,16,16)); movieGrid.setOpaque(false);
-        refreshMovieGrid(); p.add(new JScrollPane(movieGrid),BorderLayout.CENTER); return p;
+        movieGrid=new JPanel(new GridLayout(0,3,16,16)); movieGrid.setOpaque(false);
+        refreshMovieGrid();
+        JScrollPane scroll=new JScrollPane(movieGrid,ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(BorderFactory.createEmptyBorder()); scroll.setOpaque(false); scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUnitIncrement(22); p.add(scroll,BorderLayout.CENTER); return p;
     }
 
     private void refreshMovieGrid() {
         if(movieGrid==null)return; movieGrid.removeAll();
         List<Movie> list=loadMovies();
         for(Movie m:list) {
-            JPanel row=card(); row.setLayout(new BorderLayout(14,6));
-            row.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(12,12,12,12)));
-            JLabel poster=new JLabel(); poster.setOpaque(true); poster.setBackground(LAVENDER); poster.setPreferredSize(new Dimension(108,136)); poster.setHorizontalAlignment(SwingConstants.CENTER);
-            ImageIcon ic=posterIcon(m,100,128);
-            if(ic!=null) poster.setIcon(ic); else poster.setText("✦");
-            row.add(poster,BorderLayout.WEST);
-            JPanel details=new JPanel(); details.setOpaque(false); details.setLayout(new BoxLayout(details,BoxLayout.Y_AXIS));
-            JLabel name=new JLabel(m.title); name.setFont(new Font("SansSerif",Font.BOLD,17)); name.setForeground(INK);
-            details.add(name); details.add(Box.createVerticalStrut(7)); details.add(body(m.genre+"  •  "+m.duration));
-            details.add(Box.createVerticalStrut(8)); details.add(body("Certificate: "+m.rating));
-            row.add(details,BorderLayout.CENTER);
-            JPanel footer=new JPanel(new BorderLayout()); footer.setOpaque(false);
-            JLabel price=new JLabel("₹"+(int)m.price+" / seat"); price.setForeground(new Color(87,94,139)); price.setFont(new Font("SansSerif",Font.BOLD,14));
-            JButton choose=primary("Book now  →"); choose.addActionListener(e->openMovie(m,"explore book-now button"));
-            footer.add(price,BorderLayout.WEST); footer.add(choose,BorderLayout.EAST);
-            row.add(footer,BorderLayout.SOUTH); row.setToolTipText("Click this movie card to book"); movieGrid.add(row);
-            makeMovieCardClickable(row,m);
+            movieGrid.add(movieTile(m,true,208,272));
         }
         movieGrid.revalidate(); movieGrid.repaint();
-    }
-
-    private void makeMovieCardClickable(Component component,Movie movie) {
-        if(component instanceof AbstractButton) return;
-        component.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        component.addMouseListener(new MouseAdapter() {
-            @Override public void mouseClicked(MouseEvent e) { openMovie(movie,"catalogue card"); }
-        });
-        if(component instanceof Container)
-            for(Component child:((Container)component).getComponents()) makeMovieCardClickable(child,movie);
     }
 
     private List<Movie> loadMovies() {
