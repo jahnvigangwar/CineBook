@@ -66,6 +66,24 @@ INSERT IGNORE INTO movies(movie_id,title,genre,duration,rating,description,poste
 (3,'Into the Wild','DRAMA','2h 28m','UA','A young traveller searches for a life less ordinary.','posters/into-wild.svg',180,TRUE),
 (4,'Midnight in Paris','ROMANCE','1h 34m','UA','A nostalgic writer discovers a world of midnight possibilities.','posters/midnight-paris.svg',200,TRUE);
 
+-- Keep the original sample rows for booking history, but show the two family
+-- adventure titles in the active catalogue.
+UPDATE movies SET is_active=FALSE
+WHERE movie_id IN (1,2,3,4)
+  AND title IN ('Interstellar','The Grand Budapest Hotel','Into the Wild','Midnight in Paris');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Percy Jackson & the Olympians: The Lightning Thief','FANTASY','1h 58m','PG',
+       'A young demigod discovers his powers and sets out on an adventure to save Olympus.',
+       'posters/percy-jackson.svg',220,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Percy Jackson & the Olympians: The Lightning Thief');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Harry Potter and the Philosopher''s Stone','FANTASY','2h 32m','PG',
+       'A young wizard begins his first year at a remarkable school of magic.',
+       'posters/harry-potter.svg',240,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Harry Potter and the Philosopher''s Stone');
+
 INSERT INTO shows(movie_id,show_date,show_time,screen_name)
 SELECT m.movie_id, CURDATE()+INTERVAL 1 DAY, t.show_time, t.screen_name
 FROM movies m
@@ -75,3 +93,29 @@ JOIN (SELECT '11:00 AM' show_time,'Screen 1' screen_name
 WHERE NOT EXISTS (
   SELECT 1 FROM shows s WHERE s.movie_id=m.movie_id AND s.show_date=CURDATE()+INTERVAL 1 DAY
 );
+
+-- Schedule both family films during the next week. NOT EXISTS keeps this
+-- section safe to run again without creating duplicate show rows.
+INSERT INTO shows(movie_id,show_date,show_time,screen_name)
+SELECT m.movie_id,d.show_date,t.show_time,t.screen_name
+FROM movies m
+JOIN (
+  SELECT CURDATE()+INTERVAL 1 DAY show_date UNION ALL
+  SELECT CURDATE()+INTERVAL 2 DAY UNION ALL
+  SELECT CURDATE()+INTERVAL 3 DAY UNION ALL
+  SELECT CURDATE()+INTERVAL 4 DAY UNION ALL
+  SELECT CURDATE()+INTERVAL 5 DAY UNION ALL
+  SELECT CURDATE()+INTERVAL 6 DAY UNION ALL
+  SELECT CURDATE()+INTERVAL 7 DAY
+) d
+JOIN (
+  SELECT '11:00 AM' show_time,'Screen 1' screen_name UNION ALL
+  SELECT '02:30 PM','Screen 1'
+) t
+WHERE m.title IN ('Percy Jackson & the Olympians: The Lightning Thief','Harry Potter and the Philosopher''s Stone')
+  AND ((m.title='Percy Jackson & the Olympians: The Lightning Thief' AND t.show_time='11:00 AM')
+       OR (m.title='Harry Potter and the Philosopher''s Stone' AND t.show_time='02:30 PM'))
+  AND NOT EXISTS (
+    SELECT 1 FROM shows s WHERE s.movie_id=m.movie_id AND s.show_date=d.show_date
+      AND s.show_time=t.show_time AND s.screen_name=t.screen_name
+  );

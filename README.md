@@ -5,8 +5,9 @@ A polished academic desktop movie-booking prototype built with **Java Swing**, *
 ## Included
 
 - Pastel, professional desktop interface with sidebar navigation.
-- Home and movie catalogue screens with local SVG poster artwork.
+- Home and movie catalogue screens with local Percy Jackson and Harry Potter poster artwork.
 - Movie → show → seat selection → booking confirmation flow.
+- Seven-day show-date picker and theatre-style seat selection with an aisle and booked-seat status.
 - Customer booking history.
 - Admin workspace with movie catalogue management, future show scheduling, and booking cancellation.
 - JDBC repository and MySQL schema/setup script.

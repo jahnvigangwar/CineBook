@@ -321,27 +321,74 @@ public class CineBookApp extends JFrame {
         try { taken=db.bookedSeats(selectedShow.id); }
         catch(SQLException ex) { logDatabaseError("Booked-seat lookup",ex); notice("Could not check seat availability: " + ex.getMessage()); return; }
         LOG.info("Seat availability loaded for show id="+selectedShow.id+" bookedSeatCount="+taken.size());
-        JPanel wrap=new JPanel(new BorderLayout(8,12)); wrap.setBorder(new EmptyBorder(12,12,12,12));
-        JLabel screen=new JLabel("SCREEN",SwingConstants.CENTER); screen.setOpaque(true); screen.setBackground(LAVENDER); screen.setBorder(new EmptyBorder(9,8,9,8));
-        JPanel seatHeading=new JPanel(new BorderLayout(0,7)); seatHeading.setOpaque(false);
-        seatHeading.add(screen,BorderLayout.NORTH);
-        seatHeading.add(body("Green = available     Coral = already booked"),BorderLayout.SOUTH);
-        JPanel grid=new JPanel(new GridLayout(5,8,7,7)); Map<String,JToggleButton> buttons=new LinkedHashMap<>();
-        for(int r=0;r<5;r++) for(int c=0;c<8;c++) {
-            String seat=(char)('A'+r)+String.valueOf(c+1);
-            JToggleButton b=new JToggleButton(seat); b.setFocusPainted(false);
-            if(taken.contains(seat)) { b.setEnabled(false); b.setBackground(CORAL); }
-            else b.setBackground(new Color(237,242,240));
-            b.addActionListener(e->{if(b.isSelected())selectedSeats.add(seat);else selectedSeats.remove(seat);});
-            buttons.put(seat,b); grid.add(b);
+        selectedSeats.clear();
+        JDialog dialog=new JDialog(this,"Choose seats · "+selectedMovie.title,true);
+        JPanel wrap=new JPanel(new BorderLayout(12,16)); wrap.setBackground(BG); wrap.setBorder(new EmptyBorder(20,24,18,24));
+        JPanel top=new JPanel(); top.setOpaque(false); top.setLayout(new BoxLayout(top,BoxLayout.Y_AXIS));
+        JLabel screen=new JLabel("SCREEN",SwingConstants.CENTER); screen.setOpaque(true); screen.setBackground(LAVENDER);
+        screen.setForeground(INK); screen.setFont(new Font("SansSerif",Font.BOLD,13));
+        screen.setBorder(new CompoundBorder(new LineBorder(new Color(202,198,228),1,true),new EmptyBorder(10,10,10,10)));
+        screen.setAlignmentX(Component.CENTER_ALIGNMENT); screen.setMaximumSize(new Dimension(480,42));
+        top.add(screen); top.add(Box.createVerticalStrut(7));
+        JLabel subtitle=body(selectedShow.showDate+"  ·  "+selectedShow.showTime+"  ·  "+selectedShow.screenName);
+        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT); top.add(subtitle);
+
+        JPanel grid=new JPanel(new GridBagLayout()); grid.setOpaque(false);
+        GridBagConstraints cell=new GridBagConstraints(); cell.insets=new Insets(5,6,5,6); cell.fill=GridBagConstraints.BOTH;
+        Map<String,JToggleButton> buttons=new LinkedHashMap<>();
+        for(int row=0;row<5;row++) {
+            cell.gridy=row; cell.gridx=0; cell.weightx=0;
+            JLabel rowLabel=new JLabel(String.valueOf((char)('A'+row)),SwingConstants.CENTER);
+            rowLabel.setFont(new Font("SansSerif",Font.BOLD,13)); rowLabel.setForeground(MUTED); grid.add(rowLabel,cell);
+            for(int col=0;col<8;col++) {
+                int gridColumn=col<4?col+1:col+2;
+                String seat=(char)('A'+row)+String.valueOf(col+1);
+                JToggleButton button=new JToggleButton(String.valueOf(col+1)); button.setFocusPainted(false); button.setOpaque(true);
+                button.setPreferredSize(new Dimension(48,38));
+                if(taken.contains(seat)) {
+                    button.setEnabled(false); button.setBackground(CORAL); button.setToolTipText("Seat "+seat+" is already booked");
+                } else {
+                    button.setBackground(TEAL); button.setToolTipText("Select seat "+seat);
+                    button.addActionListener(e->{
+                        if(button.isSelected()) selectedSeats.add(seat); else selectedSeats.remove(seat);
+                        button.setBackground(button.isSelected()?LAVENDER:TEAL);
+                    });
+                }
+                cell.gridx=gridColumn; cell.weightx=1; grid.add(button,cell); buttons.put(seat,button);
+            }
         }
-        JLabel total=new JLabel("Selected: 0     Total: ₹0"); total.setHorizontalAlignment(SwingConstants.CENTER);
-        for(JToggleButton b:buttons.values()) b.addActionListener(e->total.setText("Selected: "+selectedSeats.size()+"     Total: ₹"+(selectedSeats.size()*(int)selectedMovie.price)));
-        wrap.add(seatHeading,BorderLayout.NORTH); wrap.add(grid,BorderLayout.CENTER); wrap.add(total,BorderLayout.SOUTH);
-        if(JOptionPane.showConfirmDialog(this,wrap,"Select seats · "+selectedMovie.title,JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE)==JOptionPane.OK_OPTION) {
-            if(selectedSeats.isEmpty()){notice("Please select at least one seat.");return;}
-            confirmBooking();
-        }
+        JPanel legend=new JPanel(new FlowLayout(FlowLayout.CENTER,16,4)); legend.setOpaque(false);
+        legend.add(seatLegend(TEAL,"Available")); legend.add(seatLegend(LAVENDER,"Your selection")); legend.add(seatLegend(CORAL,"Already booked"));
+
+        JLabel total=new JLabel("Choose seats to see your total"); total.setForeground(INK); total.setFont(new Font("SansSerif",Font.BOLD,13));
+        JPanel center=new JPanel(new BorderLayout(0,8)); center.setOpaque(false);
+        center.add(grid,BorderLayout.CENTER); center.add(legend,BorderLayout.SOUTH);
+        JPanel bottom=new JPanel(new BorderLayout(12,10)); bottom.setOpaque(false);
+        bottom.add(total,BorderLayout.CENTER);
+        JButton cancel=new JButton("Cancel"); cancel.addActionListener(e->{selectedSeats.clear();dialog.dispose();});
+        JButton next=primary("Continue to booking  →");
+        next.addActionListener(e->{
+            if(selectedSeats.isEmpty()) { notice("Please select at least one available seat."); return; }
+            dialog.dispose(); confirmBooking();
+        });
+        JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT,8,0)); actions.setOpaque(false); actions.add(cancel); actions.add(next);
+        bottom.add(actions,BorderLayout.EAST);
+        wrap.add(top,BorderLayout.NORTH); wrap.add(center,BorderLayout.CENTER); wrap.add(bottom,BorderLayout.SOUTH);
+        for(JToggleButton button:buttons.values()) if(button.isEnabled()) button.addActionListener(e->{
+            String seats=String.join(", ",selectedSeats);
+            total.setText(selectedSeats.isEmpty()?"Choose seats to see your total":
+                    "Seats: "+seats+"     ·     Total: ₹"+String.format(Locale.US,"%.2f",selectedSeats.size()*selectedMovie.price));
+        });
+        dialog.setContentPane(wrap); dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.getRootPane().setDefaultButton(next); dialog.pack(); dialog.setMinimumSize(new Dimension(680,540));
+        dialog.setLocationRelativeTo(this); dialog.setVisible(true);
+    }
+
+    private JPanel seatLegend(Color color,String label) {
+        JPanel item=new JPanel(new FlowLayout(FlowLayout.LEFT,6,0)); item.setOpaque(false);
+        JLabel swatch=new JLabel("  "); swatch.setOpaque(true); swatch.setBackground(color);
+        swatch.setBorder(new LineBorder(new Color(210,213,221),1)); item.add(swatch); item.add(body(label));
+        return item;
     }
 
     private void confirmBooking() {
