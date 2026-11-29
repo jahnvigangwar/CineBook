@@ -1,15 +1,21 @@
 # CineBook
 
+[![Ant build](https://github.com/jahnvigangwar/CineBook/actions/workflows/ant-build.yml/badge.svg?branch=main)](https://github.com/jahnvigangwar/CineBook/actions/workflows/ant-build.yml)
+![Java Swing](https://img.shields.io/badge/Java-Swing-orange)
+![Database](https://img.shields.io/badge/Database-MySQL-blue)
+
 A polished academic desktop movie-booking prototype built with **Java Swing**, **JDBC**, and **MySQL**.
 
 ## Included
 
 - Pastel, professional desktop interface with sidebar navigation.
-- Home screen with a poster carousel, book actions, and a family movie catalogue including both Percy Jackson films, the first two Harry Potter films, Aladdin, Encanto, Frozen, Toy Story, Finding Nemo, Moana, and Winnie the Pooh.
+- Cross-platform Swing theme with visible, colored actions, a branded header/footer, and an active navigation state.
+- Home screen with a poster carousel, book actions, and a family movie catalogue including both Percy Jackson films, Aladdin, Encanto, Frozen, Toy Story, Toy Story 2, Inside Out, Luca, The Hunger Games, Finding Nemo, Moana, and Winnie the Pooh.
+- My Bookings ticket wallet with upcoming counts, spend summary, show details, seats, booking code, and status.
 - Supplied movie photos are center-cropped to portrait poster dimensions. Movies without supplied artwork use a matching pastel title card.
 - Movie → show → seat selection → booking confirmation flow.
 - Seven-day show-date picker and theatre-style seat selection with an aisle and booked-seat status.
-- Customer booking history.
+- Customer booking history shown as movie tickets instead of a raw data table. Harry Potter titles are inactive in the catalogue; existing bookings stay preserved in the database.
 - Admin workspace with movie catalogue management, future show scheduling, and booking cancellation.
 - JDBC repository and MySQL schema/setup script.
 - MySQL connection errors are shown in the UI. Movies, shows, seats, and bookings are read from the configured database.

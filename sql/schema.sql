@@ -66,8 +66,8 @@ INSERT IGNORE INTO movies(movie_id,title,genre,duration,rating,description,poste
 (3,'Into the Wild','DRAMA','2h 28m','UA','A young traveller searches for a life less ordinary.','posters/into-wild.svg',180,TRUE),
 (4,'Midnight in Paris','ROMANCE','1h 34m','UA','A nostalgic writer discovers a world of midnight possibilities.','posters/midnight-paris.svg',200,TRUE);
 
--- Keep the original sample rows for booking history, but show the two family
--- adventure titles in the active catalogue.
+-- Keep the original sample rows for booking history, while the active
+-- catalogue below focuses on family and adventure films.
 UPDATE movies SET is_active=FALSE
 WHERE movie_id IN (1,2,3,4)
   AND title IN ('Interstellar','The Grand Budapest Hotel','Into the Wild','Midnight in Paris');
@@ -81,7 +81,7 @@ WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Percy Jackson & the Olympian
 INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
 SELECT 'Harry Potter and the Philosopher''s Stone','FANTASY','2h 32m','PG',
        'A young wizard begins his first year at a remarkable school of magic.',
-       'posters/harry-potter.png',240,TRUE
+       'posters/harry-potter.png',240,FALSE
 WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Harry Potter and the Philosopher''s Stone');
 
 -- Family favourites without supplied artwork use the app's title-card fallback.
@@ -124,7 +124,7 @@ WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Encanto');
 INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
 SELECT 'Harry Potter and the Chamber of Secrets','FANTASY','2h 41m','PG',
        'Harry returns to Hogwarts as a hidden chamber puts the school in danger.',
-       'posters/harry-potter-chamber.png',240,TRUE
+       'posters/harry-potter-chamber.png',240,FALSE
 WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Harry Potter and the Chamber of Secrets');
 
 INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
@@ -139,18 +139,45 @@ SELECT 'Winnie the Pooh','ANIMATION','1h 03m','G',
        'posters/winnie-the-pooh.png',180,TRUE
 WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Winnie the Pooh');
 
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'The Hunger Games','ADVENTURE','2h 22m','UA',
+       'Katniss volunteers for a televised contest where courage and cleverness are the keys to survival.',
+       'posters/hunger-games.png',230,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='The Hunger Games');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Inside Out','ANIMATION','1h 35m','U',
+       'Five emotions help a young girl navigate a big change in her life.',
+       'posters/inside-out.png',210,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Inside Out');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Luca','ANIMATION','1h 35m','U',
+       'Two young sea creatures discover friendship and adventure on the Italian Riviera.',
+       'posters/luca.png',210,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Luca');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Toy Story 2','ANIMATION','1h 32m','U',
+       'Woody is swept into a new adventure, and his toy friends race to bring him home.',
+       'posters/toy-story-2.png',210,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Toy Story 2');
+
 UPDATE movies SET is_active=TRUE
 WHERE title IN ('Percy Jackson & the Olympians: The Lightning Thief',
-                'Harry Potter and the Philosopher''s Stone',
                 'Moana','Frozen','Toy Story','Finding Nemo','Aladdin','Encanto',
-                'Harry Potter and the Chamber of Secrets','Percy Jackson: Sea of Monsters',
-                'Winnie the Pooh');
+                'Percy Jackson: Sea of Monsters','Winnie the Pooh','The Hunger Games',
+                'Inside Out','Luca','Toy Story 2');
+
+-- Keep Harry Potter bookings and movie rows for history, but remove the titles
+-- from the active movie catalogue and future schedule options.
+UPDATE movies SET is_active=FALSE
+WHERE title IN ('Harry Potter and the Philosopher''s Stone','Harry Potter and the Chamber of Secrets');
 
 UPDATE movies SET poster='posters/percy-jackson.png'
 WHERE title='Percy Jackson & the Olympians: The Lightning Thief';
-UPDATE movies SET poster='posters/harry-potter.png'
-WHERE title='Harry Potter and the Philosopher''s Stone';
 UPDATE movies SET poster='posters/frozen.png' WHERE title='Frozen';
+UPDATE movies SET poster='posters/toy-story-2.png' WHERE title='Toy Story 2';
 
 INSERT INTO shows(movie_id,show_date,show_time,screen_name)
 SELECT m.movie_id, CURDATE()+INTERVAL 1 DAY, t.show_time, t.screen_name
@@ -158,7 +185,7 @@ FROM movies m
 JOIN (SELECT '11:00 AM' show_time,'Screen 1' screen_name
       UNION ALL SELECT '02:30 PM','Screen 2'
       UNION ALL SELECT '07:00 PM','Screen 1') t
-WHERE NOT EXISTS (
+WHERE m.is_active=TRUE AND NOT EXISTS (
   SELECT 1 FROM shows s WHERE s.movie_id=m.movie_id AND s.show_date=CURDATE()+INTERVAL 1 DAY
 );
 
@@ -178,16 +205,18 @@ JOIN (
 ) d
 JOIN (
   SELECT 'Percy Jackson & the Olympians: The Lightning Thief' title,'11:00 AM' show_time,'Screen 1' screen_name UNION ALL
-  SELECT 'Harry Potter and the Philosopher''s Stone','02:30 PM','Screen 1' UNION ALL
   SELECT 'Moana','11:30 AM','Screen 2' UNION ALL
   SELECT 'Frozen','02:00 PM','Screen 2' UNION ALL
   SELECT 'Toy Story','04:30 PM','Screen 2' UNION ALL
   SELECT 'Finding Nemo','07:00 PM','Screen 2' UNION ALL
   SELECT 'Aladdin','10:00 AM','Screen 3' UNION ALL
   SELECT 'Encanto','01:00 PM','Screen 3' UNION ALL
-  SELECT 'Harry Potter and the Chamber of Secrets','04:00 PM','Screen 3' UNION ALL
   SELECT 'Percy Jackson: Sea of Monsters','06:00 PM','Screen 3' UNION ALL
-  SELECT 'Winnie the Pooh','12:00 PM','Screen 4'
+  SELECT 'Winnie the Pooh','12:00 PM','Screen 4' UNION ALL
+  SELECT 'The Hunger Games','09:30 PM','Screen 3' UNION ALL
+  SELECT 'Inside Out','03:00 PM','Screen 4' UNION ALL
+  SELECT 'Luca','05:30 PM','Screen 4' UNION ALL
+  SELECT 'Toy Story 2','08:00 PM','Screen 4'
 ) t
 WHERE m.title=t.title
   AND NOT EXISTS (
