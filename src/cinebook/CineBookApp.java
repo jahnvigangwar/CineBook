@@ -2,8 +2,6 @@ package cinebook;
 
 import javax.swing.*;
 import javax.swing.border.*;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.FileInputStream;
@@ -25,6 +23,7 @@ public class CineBookApp extends JFrame {
     private final Database db=new Database();
     private final CardLayout cards=new CardLayout();
     private final JPanel stage=new JPanel(cards);
+    private final Map<String,JButton> navigationButtons=new LinkedHashMap<>();
     private User currentUser=new User(1,"Demo Customer","customer@cinebook.local","CUSTOMER");
     private Movie selectedMovie;
     private ShowTime selectedShow;
@@ -32,9 +31,9 @@ public class CineBookApp extends JFrame {
     private JLabel statusLabel;
     private JPanel movieGrid;
     private JScrollPane featuredScroll;
-    private JTable bookingsTable;
-    private DefaultTableModel bookingsModel;
+    private JPanel bookingCards;
     private JLabel bookingsMessage;
+    private JLabel bookingCountValue, upcomingValue, spentValue;
     private List<Movie> cachedMovies;
     private boolean adminMode=false;
     private boolean customerReady=false;
@@ -43,13 +42,15 @@ public class CineBookApp extends JFrame {
         super("CineBook | Cinema, made simple");
         setupLogging();
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(1050,700));
-        setSize(1180,780);
+        setMinimumSize(new Dimension(1050,760));
+        setSize(1180,800);
         setLocationRelativeTo(null);
         getContentPane().setBackground(BG);
         setLayout(new BorderLayout());
+        add(appHeader(),BorderLayout.NORTH);
         add(sidebar(),BorderLayout.WEST);
         add(stage,BorderLayout.CENTER);
+        add(appFooter(),BorderLayout.SOUTH);
         stage.setBackground(BG);
         stage.add(homeScreen(),"HOME");
         stage.add(moviesScreen(),"MOVIES");
@@ -85,25 +86,62 @@ public class CineBookApp extends JFrame {
     private JPanel sidebar() {
         JPanel p=new JPanel(); p.setPreferredSize(new Dimension(218,10)); p.setBackground(PANEL);
         p.setBorder(new MatteBorder(0,0,0,1,LINE)); p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));
-        JLabel brand=new JLabel("  cinebook"); brand.setFont(new Font("SansSerif",Font.BOLD,25)); brand.setForeground(INK);
-        brand.setBorder(new EmptyBorder(28,22,8,10)); p.add(brand);
-        JLabel sub=new JLabel("  YOUR LITTLE CINEMA"); sub.setFont(new Font("SansSerif",Font.BOLD,9)); sub.setForeground(MUTED);
-        sub.setBorder(new EmptyBorder(0,24,35,10)); p.add(sub);
+        p.add(sidebarSection("DISCOVER"));
         nav(p,"⌂","Overview","HOME"); nav(p,"▣","Explore films","MOVIES"); nav(p,"▤","My bookings","BOOKINGS");
         p.add(Box.createVerticalGlue());
-        JLabel dbTag=new JLabel(db.isConnected()?"  ●  MYSQL CONNECTED":"  ●  MYSQL UNAVAILABLE");
-        dbTag.setFont(new Font("SansSerif",Font.BOLD,10)); dbTag.setForeground(db.isConnected()?new Color(49,139,116):new Color(185,137,77));
-        dbTag.setBorder(new EmptyBorder(8,22,20,8)); p.add(dbTag);
+        p.add(sidebarSection("TOOLS"));
         nav(p,"⚙","Admin workspace","ADMIN");
-        JLabel foot=new JLabel("  CINEBOOK  •  ACADEMIC EDITION"); foot.setFont(new Font("SansSerif",Font.PLAIN,8));
-        foot.setForeground(MUTED); foot.setBorder(new EmptyBorder(18,18,22,8)); p.add(foot);
+        p.add(Box.createVerticalStrut(18));
         return p;
+    }
+
+    private JLabel sidebarSection(String text) {
+        JLabel label=new JLabel(text);
+        label.setFont(new Font("SansSerif",Font.BOLD,10)); label.setForeground(MUTED);
+        label.setBorder(new EmptyBorder(22,22,10,8)); label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return label;
+    }
+
+    private JPanel appHeader() {
+        JPanel bar=new JPanel(new BorderLayout(14,0)); bar.setBackground(Color.WHITE);
+        bar.setBorder(new CompoundBorder(new MatteBorder(0,0,1,0,LINE),new EmptyBorder(10,22,10,24)));
+        JPanel brand=new JPanel(new FlowLayout(FlowLayout.LEFT,10,0)); brand.setOpaque(false);
+        JLabel mark=new JLabel("✦",SwingConstants.CENTER); mark.setFont(new Font("Serif",Font.BOLD,24));
+        mark.setForeground(new Color(77,83,130)); mark.setOpaque(true); mark.setBackground(LAVENDER);
+        mark.setBorder(new EmptyBorder(5,10,5,10)); brand.add(mark);
+        JPanel brandText=new JPanel(); brandText.setOpaque(false); brandText.setLayout(new BoxLayout(brandText,BoxLayout.Y_AXIS));
+        JLabel name=new JLabel("CINEBOOK"); name.setFont(new Font("SansSerif",Font.BOLD,17)); name.setForeground(INK);
+        JLabel sub=new JLabel("YOUR LITTLE CINEMA"); sub.setFont(new Font("SansSerif",Font.BOLD,9)); sub.setForeground(MUTED);
+        brandText.add(name); brandText.add(Box.createVerticalStrut(1)); brandText.add(sub); brand.add(brandText);
+        bar.add(brand,BorderLayout.WEST);
+        JPanel right=new JPanel(new FlowLayout(FlowLayout.RIGHT,10,3)); right.setOpaque(false);
+        JLabel journey=new JLabel("PICK A FILM  ·  CHOOSE YOUR SEATS  ·  ENJOY");
+        journey.setFont(new Font("SansSerif",Font.BOLD,9)); journey.setForeground(new Color(91,94,147));
+        journey.setBorder(new CompoundBorder(new LineBorder(new Color(225,221,243),1,true),new EmptyBorder(7,10,7,10)));
+        journey.setOpaque(true); journey.setBackground(new Color(246,244,252)); right.add(journey);
+        statusLabel=new JLabel(db.isConnected()?"●  MYSQL CONNECTED":"●  MYSQL UNAVAILABLE");
+        statusLabel.setFont(new Font("SansSerif",Font.BOLD,10));
+        statusLabel.setForeground(db.isConnected()?new Color(49,139,116):new Color(172,119,61));
+        statusLabel.setBorder(new EmptyBorder(0,4,0,2)); right.add(statusLabel);
+        bar.add(right,BorderLayout.EAST); return bar;
+    }
+
+    private JPanel appFooter() {
+        JPanel bar=new JPanel(new BorderLayout()); bar.setBackground(new Color(250,243,239));
+        bar.setBorder(new CompoundBorder(new MatteBorder(1,0,0,0,new Color(240,226,220)),new EmptyBorder(8,22,8,24)));
+        JLabel left=new JLabel("✦  STORIES ARE BETTER ON THE BIG SCREEN");
+        left.setFont(new Font("SansSerif",Font.BOLD,9)); left.setForeground(new Color(126,94,101)); bar.add(left,BorderLayout.WEST);
+        JLabel right=new JLabel("GRADE 12 COMPUTER SCIENCE PROJECT  ·  MADE WITH MOVIE MAGIC");
+        right.setFont(new Font("SansSerif",Font.BOLD,9)); right.setForeground(new Color(126,94,101)); bar.add(right,BorderLayout.EAST);
+        return bar;
     }
 
     private void nav(JPanel p,String glyph,String label,String target) {
         JButton b=new JButton(glyph+"     "+label); b.setHorizontalAlignment(SwingConstants.LEFT);
         b.setFont(new Font("SansSerif",Font.PLAIN,13)); b.setForeground(INK); b.setBackground(PANEL);
+        b.setOpaque(true); b.setContentAreaFilled(true); b.setBorderPainted(false);
         b.setBorder(new EmptyBorder(13,22,13,8)); b.setFocusPainted(false); b.setMaximumSize(new Dimension(218,46));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); navigationButtons.put(target,b);
         b.addActionListener(e->{ if(target.equals("ADMIN")) adminGate(); else show(target); });
         p.add(b);
     }
@@ -120,11 +158,26 @@ public class CineBookApp extends JFrame {
     private JLabel body(String s) { JLabel l=new JLabel(s); l.setFont(new Font("SansSerif",Font.PLAIN,13)); l.setForeground(MUTED); return l; }
     private JButton primary(String text) {
         JButton b=new JButton(text); b.setBackground(new Color(77,83,130)); b.setForeground(Color.WHITE);
-        b.setFont(new Font("SansSerif",Font.BOLD,12)); b.setFocusPainted(false); b.setBorder(new EmptyBorder(12,18,12,18)); return b;
+        b.setFont(new Font("SansSerif",Font.BOLD,12)); b.setFocusPainted(false);
+        b.setOpaque(true); b.setContentAreaFilled(true); b.setBorderPainted(false);
+        b.setBorder(new EmptyBorder(10,16,10,16)); b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); return b;
+    }
+
+    private JButton secondary(String text) {
+        JButton b=new JButton(text); b.setBackground(Color.WHITE); b.setForeground(INK);
+        b.setFont(new Font("SansSerif",Font.BOLD,12)); b.setFocusPainted(false);
+        b.setOpaque(true); b.setContentAreaFilled(true);
+        b.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(9,14,9,14)));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); return b;
     }
     private void show(String name) {
         if ("BOOKINGS".equals(name)) refreshBookings();
         cards.show(stage,name);
+        for(Map.Entry<String,JButton> entry:navigationButtons.entrySet()) {
+            boolean active=entry.getKey().equals(name); JButton button=entry.getValue();
+            button.setBackground(active?LAVENDER:PANEL); button.setForeground(active?new Color(77,83,130):INK);
+            button.setFont(new Font("SansSerif",active?Font.BOLD:Font.PLAIN,13));
+        }
     }
 
     private JPanel homeScreen() {
@@ -132,16 +185,17 @@ public class CineBookApp extends JFrame {
         JPanel top=new JPanel(new BorderLayout()); top.setOpaque(false);
         JPanel left=new JPanel(); left.setOpaque(false); left.setLayout(new BoxLayout(left,BoxLayout.Y_AXIS));
         left.add(eyebrow("SIT BACK. THE STORY STARTS HERE."));
-        JLabel h=heading("A good film makes");
-        JLabel h2=heading("an ordinary day, memorable.");
-        left.add(Box.createVerticalStrut(10)); left.add(h); left.add(h2);
-        left.add(Box.createVerticalStrut(12)); left.add(body("Find your next favourite story, pick your seats, and enjoy."));
-        left.add(Box.createVerticalStrut(20));
+        JLabel h=new JLabel("Your next great story starts here.");
+        h.setFont(new Font("SansSerif",Font.BOLD,24)); h.setForeground(INK);
+        left.add(Box.createVerticalStrut(8)); left.add(h);
+        left.add(Box.createVerticalStrut(8)); left.add(body("Pick a film, gather your people, and make a night of it."));
+        left.add(Box.createVerticalStrut(14));
         JButton explore=primary("Explore films  →"); explore.addActionListener(e->show("MOVIES")); left.add(explore);
-        JPanel hero=new JPanel(new BorderLayout()); hero.setBackground(LAVENDER); hero.setBorder(new EmptyBorder(24,26,24,26));
-        JLabel star=new JLabel("✦"); star.setFont(new Font("Serif",Font.PLAIN,70)); star.setForeground(new Color(123,116,171)); star.setHorizontalAlignment(SwingConstants.CENTER);
-        hero.add(star,BorderLayout.CENTER); hero.add(new JLabel("  YOUR NEXT ESCAPE",SwingConstants.CENTER),BorderLayout.SOUTH);
-        hero.setPreferredSize(new Dimension(210,170));
+        JPanel hero=new JPanel(new BorderLayout(4,4)); hero.setBackground(LAVENDER); hero.setBorder(new EmptyBorder(14,18,12,18));
+        JLabel star=new JLabel("✦"); star.setFont(new Font("Serif",Font.PLAIN,47)); star.setForeground(new Color(123,116,171)); star.setHorizontalAlignment(SwingConstants.CENTER);
+        JLabel ticket=new JLabel("TONIGHT'S LITTLE ESCAPE",SwingConstants.CENTER); ticket.setFont(new Font("SansSerif",Font.BOLD,9)); ticket.setForeground(new Color(91,94,147));
+        hero.add(star,BorderLayout.CENTER); hero.add(ticket,BorderLayout.SOUTH);
+        hero.setPreferredSize(new Dimension(175,132));
         top.add(left,BorderLayout.CENTER); top.add(hero,BorderLayout.EAST); p.add(top,BorderLayout.NORTH);
         JPanel lower=new JPanel(new BorderLayout(0,12)); lower.setOpaque(false);
         JPanel section=new JPanel(new BorderLayout()); section.setOpaque(false);
@@ -149,16 +203,16 @@ public class CineBookApp extends JFrame {
         JPanel sectionActions=new JPanel(new FlowLayout(FlowLayout.RIGHT,4,0)); sectionActions.setOpaque(false);
         JButton previous=carouselButton("‹");
         JButton next=carouselButton("›");
-        JButton all=new JButton("View all films →"); all.setBorderPainted(false); all.setContentAreaFilled(false); all.setForeground(new Color(91,94,147)); all.addActionListener(e->show("MOVIES"));
+        JButton all=primary("All films  →"); all.addActionListener(e->show("MOVIES"));
         sectionActions.add(previous); sectionActions.add(next); sectionActions.add(all);
         section.add(sectionActions,BorderLayout.EAST); lower.add(section,BorderLayout.NORTH);
         JPanel picks=new JPanel(); picks.setOpaque(false); picks.setLayout(new BoxLayout(picks,BoxLayout.X_AXIS));
         List<Movie> featured = loadMovies();
         for (Movie movie : featured) {
             JPanel tile=movieTile(movie,true);
-            tile.setPreferredSize(new Dimension(216,416));
-            tile.setMinimumSize(new Dimension(216,416));
-            tile.setMaximumSize(new Dimension(216,416));
+            tile.setPreferredSize(new Dimension(192,370));
+            tile.setMinimumSize(new Dimension(192,370));
+            tile.setMaximumSize(new Dimension(192,370));
             picks.add(tile); picks.add(Box.createHorizontalStrut(14));
         }
         if (featured.isEmpty()) picks.add(body("Movies are unavailable until MySQL connects."));
@@ -174,7 +228,7 @@ public class CineBookApp extends JFrame {
     private JButton carouselButton(String label) {
         JButton b=new JButton(label); b.setFont(new Font("SansSerif",Font.BOLD,21));
         b.setForeground(new Color(77,83,130)); b.setBackground(Color.WHITE);
-        b.setBorder(new LineBorder(LINE,1,true)); b.setFocusPainted(false);
+        b.setOpaque(true); b.setContentAreaFilled(true); b.setBorder(new LineBorder(LINE,1,true)); b.setFocusPainted(false);
         b.setPreferredSize(new Dimension(34,32)); return b;
     }
 
@@ -186,14 +240,14 @@ public class CineBookApp extends JFrame {
 
     private JPanel movieTile(Movie m,boolean clickable) {
         JPanel tile=card(); tile.setLayout(new BorderLayout(0,8));
-        tile.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(12,12,12,12)));
-        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(190,280));
+        tile.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(8,8,8,8)));
+        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(176,244));
         poster.setOpaque(true); poster.setBackground(new Color(239,237,248));
-        ImageIcon posterImage=posterIcon(m,190,280);
+        ImageIcon posterImage=posterIcon(m,176,244);
         if(posterImage!=null) poster.setIcon(posterImage);
         tile.add(poster,BorderLayout.CENTER);
         JPanel info=new JPanel(); info.setOpaque(false); info.setLayout(new BoxLayout(info,BoxLayout.Y_AXIS));
-        JLabel title=new JLabel("<html><body style='width:184px'>"+escapeHtml(m.title)+"</body></html>"); title.setFont(new Font("SansSerif",Font.BOLD,14)); title.setForeground(INK);
+        JLabel title=new JLabel("<html><body style='width:168px'>"+escapeHtml(m.title)+"</body></html>"); title.setFont(new Font("SansSerif",Font.BOLD,14)); title.setForeground(INK);
         JLabel meta=body(m.genre+"  •  "+m.duration);
         info.add(title); info.add(Box.createVerticalStrut(4)); info.add(meta);
         tile.add(info,BorderLayout.SOUTH);
@@ -341,7 +395,9 @@ public class CineBookApp extends JFrame {
             LocalDate date=firstDate.plusDays(day);
             JToggleButton button=new JToggleButton("<html><center>"+date.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT,Locale.ENGLISH)
                     +"<br><b>"+date.format(java.time.format.DateTimeFormatter.ofPattern("MMM d"))+"</b></center></html>");
-            button.setFocusPainted(false); button.setBackground(TEAL); dateGroup.add(button); dateButtons.add(button); dates.add(button);
+            button.setFocusPainted(false); button.setBackground(TEAL); button.setOpaque(true);
+            button.setContentAreaFilled(true); button.setBorderPainted(false); button.setFont(new Font("SansSerif",Font.PLAIN,12));
+            dateGroup.add(button); dateButtons.add(button); dates.add(button);
             button.addActionListener(e->{
                 selectedDate[0]=date;
                 for(JToggleButton dayButton:dateButtons) dayButton.setBackground(dayButton==button?LAVENDER:TEAL);
@@ -472,45 +528,132 @@ public class CineBookApp extends JFrame {
         JPanel p=page();
         JPanel top=new JPanel(new BorderLayout()); top.setOpaque(false);
         JPanel labels=new JPanel(); labels.setOpaque(false); labels.setLayout(new BoxLayout(labels,BoxLayout.Y_AXIS));
-        labels.add(eyebrow("YOUR TICKETS")); labels.add(Box.createVerticalStrut(8)); labels.add(heading("My bookings"));
-        labels.add(Box.createVerticalStrut(5)); labels.add(body("Your upcoming plans and past cinema visits."));
-        JButton refresh=primary("Refresh"); refresh.addActionListener(e->refreshBookings());
+        labels.add(eyebrow("YOUR MOVIE NIGHTS")); labels.add(Box.createVerticalStrut(6)); labels.add(heading("My tickets"));
+        labels.add(Box.createVerticalStrut(4)); labels.add(body("Every booking, gathered in one happy place."));
+        JButton refresh=secondary("↻  Refresh tickets"); refresh.addActionListener(e->refreshBookings());
         top.add(labels,BorderLayout.WEST); top.add(refresh,BorderLayout.EAST); p.add(top,BorderLayout.NORTH);
-        bookingsModel=new DefaultTableModel(new Object[]{"Booking ID","Movie","Show date","Show time","Seats","Tickets","Amount","Status","Booking code"},0) {
-            @Override public boolean isCellEditable(int row,int column) { return false; }
-        };
-        bookingsTable=new JTable(bookingsModel);
-        bookingsTable.setRowHeight(34); bookingsTable.setFont(new Font("SansSerif",Font.PLAIN,12));
-        bookingsTable.setForeground(INK); bookingsTable.setBackground(Color.WHITE);
-        bookingsTable.setSelectionBackground(LAVENDER); bookingsTable.setGridColor(LINE);
-        bookingsTable.setFillsViewportHeight(true); bookingsTable.setAutoCreateRowSorter(true);
-        JTableHeader header=bookingsTable.getTableHeader(); header.setBackground(LAVENDER); header.setForeground(INK);
-        header.setFont(new Font("SansSerif",Font.BOLD,12));
-        int[] widths={80,190,100,100,110,65,85,90,145};
-        for(int i=0;i<widths.length;i++) bookingsTable.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        JScrollPane scroll=new JScrollPane(bookingsTable); scroll.setBorder(new LineBorder(LINE,1,true));
-        bookingsMessage=body("");
-        JPanel center=new JPanel(new BorderLayout(0,10)); center.setOpaque(false);
-        center.add(bookingsMessage,BorderLayout.NORTH); center.add(scroll,BorderLayout.CENTER);
+        JPanel summaries=new JPanel(new GridLayout(1,3,12,0)); summaries.setOpaque(false);
+        summaries.add(summaryCard("TICKETS BOOKED",LAVENDER,0));
+        summaries.add(summaryCard("UPCOMING SHOWS",TEAL,1));
+        summaries.add(summaryCard("TOTAL SPENT",CORAL,2));
+        bookingCards=new JPanel(); bookingCards.setOpaque(false); bookingCards.setLayout(new BoxLayout(bookingCards,BoxLayout.Y_AXIS));
+        bookingsMessage=body(""); bookingsMessage.setBorder(new EmptyBorder(0,2,8,0)); bookingsMessage.setVisible(false);
+        JScrollPane scroll=new JScrollPane(bookingCards,ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(BorderFactory.createEmptyBorder()); scroll.setOpaque(false); scroll.getViewport().setOpaque(false);
+        JPanel center=new JPanel(new BorderLayout(0,14)); center.setOpaque(false);
+        center.add(summaries,BorderLayout.NORTH);
+        JPanel listPanel=new JPanel(new BorderLayout(0,8)); listPanel.setOpaque(false);
+        listPanel.add(bookingsMessage,BorderLayout.NORTH); listPanel.add(scroll,BorderLayout.CENTER);
+        center.add(listPanel,BorderLayout.CENTER);
         p.add(center,BorderLayout.CENTER);
         return p;
     }
 
+    private JPanel summaryCard(String title,Color color,int type) {
+        JPanel card=new JPanel(new BorderLayout(0,5)); card.setBackground(color);
+        card.setBorder(new CompoundBorder(new LineBorder(new Color(221,220,232),1,true),new EmptyBorder(12,14,12,14)));
+        JLabel caption=new JLabel(title); caption.setFont(new Font("SansSerif",Font.BOLD,9)); caption.setForeground(new Color(91,94,117));
+        JLabel value=new JLabel("—"); value.setFont(new Font("SansSerif",Font.BOLD,22)); value.setForeground(INK);
+        if(type==0) bookingCountValue=value; else if(type==1) upcomingValue=value; else spentValue=value;
+        card.add(caption,BorderLayout.NORTH); card.add(value,BorderLayout.CENTER); return card;
+    }
+
     private void refreshBookings() {
-        if(bookingsModel==null)return;
-        bookingsModel.setRowCount(0);
-        bookingsMessage.setText("");
-        if (!customerReady) { bookingsMessage.setText("The customer account could not be verified in MySQL."); return; }
+        if(bookingCards==null)return;
+        bookingCards.removeAll(); bookingsMessage.setText(""); bookingsMessage.setVisible(false);
+        bookingCountValue.setText("—"); upcomingValue.setText("—"); spentValue.setText("—");
+        if (!customerReady) { showBookingMessage("The customer account could not be verified in MySQL."); return; }
         List<Booking> rows;
         try { rows=db.bookings(false,currentUser.id); }
-        catch(SQLException ex) { logDatabaseError("Booking history",ex); bookingsMessage.setText("Could not load bookings: " + ex.getMessage()); return; }
+        catch(SQLException ex) { logDatabaseError("Booking history",ex); showBookingMessage("Could not load bookings: " + ex.getMessage()); return; }
         LOG.info("Booking history loaded: customerId="+currentUser.id+" bookingCount="+rows.size());
-        for(Booking booking:rows) bookingsModel.addRow(new Object[]{
-            booking.id,booking.movieTitle,booking.showDate,booking.showTime,
-            booking.seatLabels==null?"—":booking.seatLabels,booking.seats,
-            "₹"+String.format(Locale.US,"%.2f",booking.total),booking.status,booking.bookingCode
-        });
-        if(rows.isEmpty()) bookingsMessage.setText("No bookings yet. Use Book now to reserve your first show.");
+        long ticketCount=rows.stream().filter(b->"CONFIRMED".equalsIgnoreCase(b.status)).mapToLong(b->b.seats).sum();
+        long upcoming=rows.stream().filter(b->"CONFIRMED".equalsIgnoreCase(b.status)&&isUpcoming(b.showDate)).count();
+        double spent=rows.stream().filter(b->"CONFIRMED".equalsIgnoreCase(b.status)).mapToDouble(b->b.total).sum();
+        bookingCountValue.setText(String.valueOf(ticketCount)); upcomingValue.setText(String.valueOf(upcoming));
+        spentValue.setText("₹"+String.format(Locale.US,"%.0f",spent));
+        if(rows.isEmpty()) bookingCards.add(emptyBookings());
+        else for(Booking booking:rows) {
+            bookingCards.add(bookingTicket(booking)); bookingCards.add(Box.createVerticalStrut(12));
+        }
+        bookingCards.revalidate(); bookingCards.repaint();
+    }
+
+    private void showBookingMessage(String message) {
+        bookingsMessage.setText(message); bookingsMessage.setVisible(true);
+        bookingCards.revalidate(); bookingCards.repaint();
+    }
+
+    private JPanel emptyBookings() {
+        JPanel empty=new JPanel(); empty.setBackground(Color.WHITE); empty.setLayout(new BoxLayout(empty,BoxLayout.Y_AXIS));
+        empty.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(26,24,26,24)));
+        JLabel icon=new JLabel("✦",SwingConstants.CENTER); icon.setFont(new Font("Serif",Font.PLAIN,38)); icon.setForeground(new Color(123,116,171)); icon.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel title=new JLabel("Your ticket wallet is waiting",SwingConstants.CENTER); title.setFont(new Font("SansSerif",Font.BOLD,18)); title.setForeground(INK); title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel caption=body("Book a show and your movie plans will appear here."); caption.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JButton explore=primary("Find a film  →"); explore.setAlignmentX(Component.CENTER_ALIGNMENT); explore.addActionListener(e->show("MOVIES"));
+        empty.add(icon); empty.add(Box.createVerticalStrut(6)); empty.add(title); empty.add(Box.createVerticalStrut(6)); empty.add(caption); empty.add(Box.createVerticalStrut(16)); empty.add(explore);
+        empty.setMaximumSize(new Dimension(Integer.MAX_VALUE,220)); return empty;
+    }
+
+    private JPanel bookingTicket(Booking booking) {
+        JPanel ticket=new JPanel(new BorderLayout(14,0)); ticket.setBackground(Color.WHITE);
+        ticket.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(10,10,10,14)));
+        JPanel dateBlock=new JPanel(new BorderLayout(0,2)); dateBlock.setBackground(LAVENDER);
+        dateBlock.setBorder(new EmptyBorder(9,11,9,11)); dateBlock.setPreferredSize(new Dimension(74,100));
+        String[] dateParts=bookingDateParts(booking.showDate);
+        JLabel month=new JLabel(dateParts[0],SwingConstants.CENTER); month.setFont(new Font("SansSerif",Font.BOLD,10)); month.setForeground(new Color(91,94,147));
+        JLabel day=new JLabel(dateParts[1],SwingConstants.CENTER); day.setFont(new Font("SansSerif",Font.BOLD,27)); day.setForeground(INK);
+        JLabel dow=new JLabel(dateParts[2],SwingConstants.CENTER); dow.setFont(new Font("SansSerif",Font.BOLD,9)); dow.setForeground(MUTED);
+        dateBlock.add(month,BorderLayout.NORTH); dateBlock.add(day,BorderLayout.CENTER); dateBlock.add(dow,BorderLayout.SOUTH);
+        ticket.add(dateBlock,BorderLayout.WEST);
+
+        JPanel info=new JPanel(new BorderLayout(0,6)); info.setOpaque(false);
+        JPanel titleRow=new JPanel(new BorderLayout(8,0)); titleRow.setOpaque(false);
+        JLabel title=new JLabel(booking.movieTitle); title.setFont(new Font("SansSerif",Font.BOLD,17)); title.setForeground(INK);
+        JLabel status=new JLabel(booking.status==null?"UNKNOWN":booking.status.toUpperCase(),SwingConstants.CENTER);
+        styleStatus(status,booking.status);
+        titleRow.add(title,BorderLayout.CENTER); titleRow.add(status,BorderLayout.EAST); info.add(titleRow,BorderLayout.NORTH);
+        JPanel details=new JPanel(); details.setOpaque(false); details.setLayout(new BoxLayout(details,BoxLayout.Y_AXIS));
+        JLabel when=body("◷  "+formatBookingDate(booking.showDate)+"   ·   "+booking.showTime);
+        JLabel seats=body("SEATS   "+(booking.seatLabels==null||booking.seatLabels.trim().isEmpty()?"—":booking.seatLabels));
+        details.add(when); details.add(Box.createVerticalStrut(5)); details.add(seats); info.add(details,BorderLayout.CENTER);
+        JPanel codes=new JPanel(new FlowLayout(FlowLayout.LEFT,0,0)); codes.setOpaque(false);
+        JLabel code=new JLabel("BOOKING CODE  "+booking.bookingCode); code.setFont(new Font("SansSerif",Font.BOLD,9)); code.setForeground(new Color(91,94,147));
+        JLabel id=new JLabel("    ·    TICKET #"+booking.id); id.setFont(new Font("SansSerif",Font.PLAIN,9)); id.setForeground(MUTED);
+        codes.add(code); codes.add(id); info.add(codes,BorderLayout.SOUTH); ticket.add(info,BorderLayout.CENTER);
+
+        JPanel amount=new JPanel(); amount.setOpaque(false); amount.setLayout(new BoxLayout(amount,BoxLayout.Y_AXIS)); amount.setBorder(new EmptyBorder(9,10,4,0));
+        JLabel amountCaption=new JLabel("TOTAL",SwingConstants.RIGHT); amountCaption.setFont(new Font("SansSerif",Font.BOLD,9)); amountCaption.setForeground(MUTED); amountCaption.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        JLabel total=new JLabel("₹"+String.format(Locale.US,"%.0f",booking.total),SwingConstants.RIGHT); total.setFont(new Font("SansSerif",Font.BOLD,21)); total.setForeground(new Color(77,83,130)); total.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        JLabel count=new JLabel(booking.seats+" ticket"+(booking.seats==1?"":"s"),SwingConstants.RIGHT); count.setFont(new Font("SansSerif",Font.PLAIN,10)); count.setForeground(MUTED); count.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        amount.add(amountCaption); amount.add(Box.createVerticalStrut(4)); amount.add(total); amount.add(Box.createVerticalStrut(5)); amount.add(count);
+        ticket.add(amount,BorderLayout.EAST); ticket.setMaximumSize(new Dimension(Integer.MAX_VALUE,124)); return ticket;
+    }
+
+    private void styleStatus(JLabel label,String value) {
+        boolean confirmed="CONFIRMED".equalsIgnoreCase(value);
+        label.setOpaque(true); label.setBackground(confirmed?new Color(220,240,230):new Color(248,231,225));
+        label.setForeground(confirmed?new Color(48,123,94):new Color(166,91,73));
+        label.setFont(new Font("SansSerif",Font.BOLD,9));
+        label.setBorder(new EmptyBorder(5,8,5,8));
+    }
+
+    private boolean isUpcoming(String value) {
+        try { return !LocalDate.parse(value).isBefore(LocalDate.now()); }
+        catch(Exception ex) { return false; }
+    }
+
+    private String[] bookingDateParts(String value) {
+        try {
+            LocalDate date=LocalDate.parse(value);
+            return new String[]{date.format(java.time.format.DateTimeFormatter.ofPattern("MMM",Locale.ENGLISH)).toUpperCase(),
+                    String.valueOf(date.getDayOfMonth()),date.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT,Locale.ENGLISH).toUpperCase()};
+        } catch(Exception ex) { return new String[]{"SHOW","—","DATE"}; }
+    }
+
+    private String formatBookingDate(String value) {
+        try { return LocalDate.parse(value).format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM yyyy",Locale.ENGLISH)); }
+        catch(Exception ex) { return value==null?"Date unavailable":value; }
     }
 
     private JPanel adminScreen() {
@@ -629,6 +772,13 @@ public class CineBookApp extends JFrame {
     private void notice(String message) { JOptionPane.showMessageDialog(this,message,"CineBook",JOptionPane.INFORMATION_MESSAGE); }
 
     public static void main(String[] args) {
+        try {
+            // Metal honors the colors configured on CineBook's buttons on both
+            // macOS and Windows; the native macOS theme can ignore JButton backgrounds.
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+        } catch(Exception ex) {
+            LOG.log(Level.WARNING,"Could not apply the cross-platform Swing theme",ex);
+        }
         SwingUtilities.invokeLater(()->new CineBookApp().setVisible(true));
     }
 }
