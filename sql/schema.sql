@@ -75,17 +75,16 @@ WHERE movie_id IN (1,2,3,4)
 INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
 SELECT 'Percy Jackson & the Olympians: The Lightning Thief','FANTASY','1h 58m','PG',
        'A young demigod discovers his powers and sets out on an adventure to save Olympus.',
-       'posters/percy-jackson.svg',220,TRUE
+       'posters/percy-jackson.png',220,TRUE
 WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Percy Jackson & the Olympians: The Lightning Thief');
 
 INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
 SELECT 'Harry Potter and the Philosopher''s Stone','FANTASY','2h 32m','PG',
        'A young wizard begins his first year at a remarkable school of magic.',
-       'posters/harry-potter.svg',240,TRUE
+       'posters/harry-potter.png',240,TRUE
 WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Harry Potter and the Philosopher''s Stone');
 
--- More family favourites. Poster paths stay empty until the user's own artwork
--- is added, so the Swing app displays a clean title card in the meantime.
+-- Family favourites without supplied artwork use the app's title-card fallback.
 INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
 SELECT 'Moana','ANIMATION','1h 47m','PG',
        'A determined island wayfinder sails across the ocean to help her people.',
@@ -95,7 +94,7 @@ WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Moana');
 INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
 SELECT 'Frozen','ANIMATION','1h 42m','PG',
        'Two sisters set out to bring warmth back to their kingdom.',
-       '',210,TRUE
+       'posters/frozen.png',210,TRUE
 WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Frozen');
 
 INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
@@ -110,10 +109,48 @@ SELECT 'Finding Nemo','ANIMATION','1h 40m','G',
        '',200,TRUE
 WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Finding Nemo');
 
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Aladdin','FANTASY','1h 30m','G',
+       'A young street-smart dreamer discovers a magical lamp and a whole new world.',
+       'posters/aladdin.png',210,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Aladdin');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Encanto','ANIMATION','1h 42m','PG',
+       'A girl in a magical family discovers that she may be their greatest hope.',
+       'posters/encanto.png',210,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Encanto');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Harry Potter and the Chamber of Secrets','FANTASY','2h 41m','PG',
+       'Harry returns to Hogwarts as a hidden chamber puts the school in danger.',
+       'posters/harry-potter-chamber.png',240,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Harry Potter and the Chamber of Secrets');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Percy Jackson: Sea of Monsters','FANTASY','1h 46m','PG',
+       'Percy and his friends brave the Sea of Monsters to protect their camp.',
+       'posters/percy-jackson-sea-of-monsters.png',220,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Percy Jackson: Sea of Monsters');
+
+INSERT INTO movies(title,genre,duration,rating,description,poster,price,is_active)
+SELECT 'Winnie the Pooh','ANIMATION','1h 03m','G',
+       'Pooh and his friends set off on a gentle adventure through the Hundred Acre Wood.',
+       'posters/winnie-the-pooh.png',180,TRUE
+WHERE NOT EXISTS (SELECT 1 FROM movies WHERE title='Winnie the Pooh');
+
 UPDATE movies SET is_active=TRUE
 WHERE title IN ('Percy Jackson & the Olympians: The Lightning Thief',
                 'Harry Potter and the Philosopher''s Stone',
-                'Moana','Frozen','Toy Story','Finding Nemo');
+                'Moana','Frozen','Toy Story','Finding Nemo','Aladdin','Encanto',
+                'Harry Potter and the Chamber of Secrets','Percy Jackson: Sea of Monsters',
+                'Winnie the Pooh');
+
+UPDATE movies SET poster='posters/percy-jackson.png'
+WHERE title='Percy Jackson & the Olympians: The Lightning Thief';
+UPDATE movies SET poster='posters/harry-potter.png'
+WHERE title='Harry Potter and the Philosopher''s Stone';
+UPDATE movies SET poster='posters/frozen.png' WHERE title='Frozen';
 
 INSERT INTO shows(movie_id,show_date,show_time,screen_name)
 SELECT m.movie_id, CURDATE()+INTERVAL 1 DAY, t.show_time, t.screen_name
@@ -125,7 +162,7 @@ WHERE NOT EXISTS (
   SELECT 1 FROM shows s WHERE s.movie_id=m.movie_id AND s.show_date=CURDATE()+INTERVAL 1 DAY
 );
 
--- Schedule all six family films during the next week. NOT EXISTS keeps this
+-- Schedule the family catalogue during the next week. NOT EXISTS keeps this
 -- section safe to run again without creating duplicate show rows.
 INSERT INTO shows(movie_id,show_date,show_time,screen_name)
 SELECT m.movie_id,d.show_date,t.show_time,t.screen_name
@@ -145,7 +182,12 @@ JOIN (
   SELECT 'Moana','11:30 AM','Screen 2' UNION ALL
   SELECT 'Frozen','02:00 PM','Screen 2' UNION ALL
   SELECT 'Toy Story','04:30 PM','Screen 2' UNION ALL
-  SELECT 'Finding Nemo','07:00 PM','Screen 2'
+  SELECT 'Finding Nemo','07:00 PM','Screen 2' UNION ALL
+  SELECT 'Aladdin','10:00 AM','Screen 3' UNION ALL
+  SELECT 'Encanto','01:00 PM','Screen 3' UNION ALL
+  SELECT 'Harry Potter and the Chamber of Secrets','04:00 PM','Screen 3' UNION ALL
+  SELECT 'Percy Jackson: Sea of Monsters','06:00 PM','Screen 3' UNION ALL
+  SELECT 'Winnie the Pooh','12:00 PM','Screen 4'
 ) t
 WHERE m.title=t.title
   AND NOT EXISTS (

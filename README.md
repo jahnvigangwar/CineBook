@@ -5,8 +5,8 @@ A polished academic desktop movie-booking prototype built with **Java Swing**, *
 ## Included
 
 - Pastel, professional desktop interface with sidebar navigation.
-- Home screen with a poster carousel, book actions, and a movie catalogue with Percy Jackson, Harry Potter, Moana, Frozen, Toy Story, and Finding Nemo.
-- Poster photos are cropped to the card frame. Movies without supplied artwork use a matching pastel title card that can be replaced by local poster images later.
+- Home screen with a poster carousel, book actions, and a family movie catalogue including both Percy Jackson films, the first two Harry Potter films, Aladdin, Encanto, Frozen, Toy Story, Finding Nemo, Moana, and Winnie the Pooh.
+- Supplied movie photos are center-cropped to portrait poster dimensions. Movies without supplied artwork use a matching pastel title card.
 - Movie → show → seat selection → booking confirmation flow.
 - Seven-day show-date picker and theatre-style seat selection with an aisle and booked-seat status.
 - Customer booking history.
@@ -95,7 +95,7 @@ The admin gate reads credentials from `admin.properties`, which is excluded from
 ```text
 CineBook/
 ├── src/cinebook/       Java source
-├── static/posters/     Local poster artwork (SVG source and PNG display images)
+├── static/posters/     Local poster artwork (SVG sources and cropped PNG display images)
 ├── sql/schema.sql      Database and sample data
 ├── scripts/            MySQL setup helper
 ├── lib/                Put MySQL Connector/J here

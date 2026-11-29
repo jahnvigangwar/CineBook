@@ -156,9 +156,9 @@ public class CineBookApp extends JFrame {
         List<Movie> featured = loadMovies();
         for (Movie movie : featured) {
             JPanel tile=movieTile(movie,true);
-            tile.setPreferredSize(new Dimension(244,326));
-            tile.setMinimumSize(new Dimension(244,326));
-            tile.setMaximumSize(new Dimension(244,326));
+            tile.setPreferredSize(new Dimension(216,416));
+            tile.setMinimumSize(new Dimension(216,416));
+            tile.setMaximumSize(new Dimension(216,416));
             picks.add(tile); picks.add(Box.createHorizontalStrut(14));
         }
         if (featured.isEmpty()) picks.add(body("Movies are unavailable until MySQL connects."));
@@ -187,13 +187,13 @@ public class CineBookApp extends JFrame {
     private JPanel movieTile(Movie m,boolean clickable) {
         JPanel tile=card(); tile.setLayout(new BorderLayout(0,8));
         tile.setBorder(new CompoundBorder(new LineBorder(LINE,1,true),new EmptyBorder(12,12,12,12)));
-        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(218,214));
+        JLabel poster=new JLabel(); poster.setHorizontalAlignment(SwingConstants.CENTER); poster.setPreferredSize(new Dimension(190,280));
         poster.setOpaque(true); poster.setBackground(new Color(239,237,248));
-        ImageIcon posterImage=posterIcon(m,218,214);
+        ImageIcon posterImage=posterIcon(m,190,280);
         if(posterImage!=null) poster.setIcon(posterImage);
         tile.add(poster,BorderLayout.CENTER);
         JPanel info=new JPanel(); info.setOpaque(false); info.setLayout(new BoxLayout(info,BoxLayout.Y_AXIS));
-        JLabel title=new JLabel("<html><body style='width:208px'>"+escapeHtml(m.title)+"</body></html>"); title.setFont(new Font("SansSerif",Font.BOLD,14)); title.setForeground(INK);
+        JLabel title=new JLabel("<html><body style='width:184px'>"+escapeHtml(m.title)+"</body></html>"); title.setFont(new Font("SansSerif",Font.BOLD,14)); title.setForeground(INK);
         JLabel meta=body(m.genre+"  •  "+m.duration);
         info.add(title); info.add(Box.createVerticalStrut(4)); info.add(meta);
         tile.add(info,BorderLayout.SOUTH);
