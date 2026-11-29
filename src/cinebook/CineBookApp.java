@@ -131,8 +131,6 @@ public class CineBookApp extends JFrame {
         bar.setBorder(new CompoundBorder(new MatteBorder(1,0,0,0,new Color(240,226,220)),new EmptyBorder(8,22,8,24)));
         JLabel left=new JLabel("✦  STORIES ARE BETTER ON THE BIG SCREEN");
         left.setFont(new Font("SansSerif",Font.BOLD,9)); left.setForeground(new Color(126,94,101)); bar.add(left,BorderLayout.WEST);
-        JLabel right=new JLabel("GRADE 12 COMPUTER SCIENCE PROJECT");
-        right.setFont(new Font("SansSerif",Font.BOLD,9)); right.setForeground(new Color(126,94,101)); bar.add(right,BorderLayout.EAST);
         return bar;
     }
 
