@@ -336,6 +336,7 @@ public class CineBookApp extends JFrame {
         JPanel grid=new JPanel(new GridBagLayout()); grid.setOpaque(false);
         GridBagConstraints cell=new GridBagConstraints(); cell.insets=new Insets(5,6,5,6); cell.fill=GridBagConstraints.BOTH;
         Map<String,JToggleButton> buttons=new LinkedHashMap<>();
+        JLabel total=new JLabel("Choose seats to see your total"); total.setForeground(INK); total.setFont(new Font("SansSerif",Font.BOLD,13));
         for(int row=0;row<5;row++) {
             cell.gridy=row; cell.gridx=0; cell.weightx=0;
             JLabel rowLabel=new JLabel(String.valueOf((char)('A'+row)),SwingConstants.CENTER);
@@ -352,6 +353,9 @@ public class CineBookApp extends JFrame {
                     button.addActionListener(e->{
                         if(button.isSelected()) selectedSeats.add(seat); else selectedSeats.remove(seat);
                         button.setBackground(button.isSelected()?LAVENDER:TEAL);
+                        String seats=String.join(", ",selectedSeats);
+                        total.setText(selectedSeats.isEmpty()?"Choose seats to see your total":
+                                "Seats: "+seats+"     ·     Total: ₹"+String.format(Locale.US,"%.2f",selectedSeats.size()*selectedMovie.price));
                     });
                 }
                 cell.gridx=gridColumn; cell.weightx=1; grid.add(button,cell); buttons.put(seat,button);
@@ -360,7 +364,6 @@ public class CineBookApp extends JFrame {
         JPanel legend=new JPanel(new FlowLayout(FlowLayout.CENTER,16,4)); legend.setOpaque(false);
         legend.add(seatLegend(TEAL,"Available")); legend.add(seatLegend(LAVENDER,"Your selection")); legend.add(seatLegend(CORAL,"Already booked"));
 
-        JLabel total=new JLabel("Choose seats to see your total"); total.setForeground(INK); total.setFont(new Font("SansSerif",Font.BOLD,13));
         JPanel center=new JPanel(new BorderLayout(0,8)); center.setOpaque(false);
         center.add(grid,BorderLayout.CENTER); center.add(legend,BorderLayout.SOUTH);
         JPanel bottom=new JPanel(new BorderLayout(12,10)); bottom.setOpaque(false);
@@ -374,11 +377,6 @@ public class CineBookApp extends JFrame {
         JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT,8,0)); actions.setOpaque(false); actions.add(cancel); actions.add(next);
         bottom.add(actions,BorderLayout.EAST);
         wrap.add(top,BorderLayout.NORTH); wrap.add(center,BorderLayout.CENTER); wrap.add(bottom,BorderLayout.SOUTH);
-        for(JToggleButton button:buttons.values()) if(button.isEnabled()) button.addActionListener(e->{
-            String seats=String.join(", ",selectedSeats);
-            total.setText(selectedSeats.isEmpty()?"Choose seats to see your total":
-                    "Seats: "+seats+"     ·     Total: ₹"+String.format(Locale.US,"%.2f",selectedSeats.size()*selectedMovie.price));
-        });
         dialog.setContentPane(wrap); dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         dialog.getRootPane().setDefaultButton(next); dialog.pack(); dialog.setMinimumSize(new Dimension(680,540));
         dialog.setLocationRelativeTo(this); dialog.setVisible(true);
