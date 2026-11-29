@@ -1,0 +1,8 @@
+build/
+dist/
+db.properties
+admin.properties
+*.class
+logs/
+nbproject/private/
+.DS_Store

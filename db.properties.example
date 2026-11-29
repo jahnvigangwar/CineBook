@@ -1,0 +1,4 @@
+# Copy this file to db.properties and enter your own local MySQL password.
+db.url=jdbc:mysql://127.0.0.1:3306/cinebook?useSSL=false&serverTimezone=Asia/Kolkata
+db.user=cinebook_user
+db.password=CHANGE_ME
